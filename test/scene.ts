@@ -25,6 +25,8 @@ export interface SceneOpts {
   lineX?: number;
   /** 終點線斜率 dx/dy */
   slope?: number;
+  /** 終點線半寬（px），預設 2.5（線寬 5px）。寬的值用來模擬毛巾、寬膠帶或離線很近 */
+  lineHalfW?: number;
   trackTop?: number;
   trackBot?: number;
   direction?: 1 | -1;
@@ -63,6 +65,7 @@ export function makeScene(o: SceneOpts): Scene {
   const dir = o.direction ?? 1;
   const yMid = (trackTop + trackBot) / 2;
   const lineXAt = (y: number) => lineX0 + slope * (y - yMid);
+  const lineHalfW = o.lineHalfW ?? 2.5;
   let seed = o.seed ?? 5;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 
@@ -84,7 +87,7 @@ export function makeScene(o: SceneOpts): Scene {
         v = 95 + (rnd() - 0.5) * 10; // 跑道
         if ((y - trackTop) % 45 < 3) v = 215; // 分道線
         const lx = lineXAt(y);
-        if (Math.abs(x - lx) <= 2.5) v = 235; // 終點線（寬 5px）
+        if (Math.abs(x - lx) <= lineHalfW) v = 235; // 終點線（預設寬 5px）
       }
       world[wy * WW + wx] = Math.max(0, Math.min(255, Math.round(v)));
     }

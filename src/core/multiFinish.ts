@@ -427,7 +427,10 @@ function setupGeometry(eng: EngineState, luma: Uint8Array, stride: number): void
   eng.yTop0 = l.yTop;
   eng.yBot0 = l.yBot;
   eng.dy = 0;
-  eng.lineHalfCols = Math.max(1, Math.ceil((l.h * 0.5 + 1) / step));
+  // 線本身佔的欄數（單側）。量得到線寬就用線寬（多留 2px）：這個範圍的邊界如果剛好落在線的邊緣上，
+  // 手一晃邊緣那一欄就忽亮忽暗，會被當成「線兩側都有東西」而提早觸發
+  const halfW = l.w > 0 ? l.w * 0.5 + 2 : l.h * 0.5 + 1;
+  eng.lineHalfCols = Math.max(1, Math.ceil(halfW / step));
   eng.profN = Math.max(8, Math.floor(bot - top));
   // 兩條輪廓要離得夠開：慢慢通過的近道跑者很寬，離線太近的話兩條會同時被他擋住，上下對位就會亂掉
   eng.profOff = Math.max(side * step, Math.round(eng.W * 0.3));

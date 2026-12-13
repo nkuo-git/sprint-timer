@@ -21,8 +21,10 @@ export interface LineState {
   /** 線的上端（遠端）與下端（近端）y（px） */
   yTop: number;
   yBot: number;
-  /** 找線用的尺度（px），略大於線寬 */
+  /** 找線用的尺度（px）：線寬的一半到一倍之間 */
   h: number;
+  /** 鎖定時量到的線寬（px，各列的第 75 百分位；線太細量不準時為 0） */
+  w: number;
   /** 鎖定時的對比強度，用來判斷之後找到的是不是同一條線 */
   contrast: number;
   /** 線本身的亮度（會慢慢跟著曝光調整）。兩條腿中間露出的跑道也「比兩側亮」，但沒有線那麼亮 */
@@ -51,6 +53,11 @@ export interface LineState {
 }
 
 export const TRACK_ROWS = 28;
+
+/** 超過這個尺度就算寬線：邊緣比較不整齊，擬合的容許誤差跟著放寬 */
+const WIDE_H = 24;
+/** 這個尺度以上（線寬約 8px 以上）量得出實際線寬，用它判斷線有沒有被蓋住一截（見 rowPeak） */
+const WIDTH_H = 6;
 
 /** (x, y) 處「比左右 h px 都亮多少」。純白線回傳正值，單純的亮暗邊界回傳 ≤ 0 */
 function ridge(luma: Uint8Array, stride: number, x: number, y: number, h: number): number {
@@ -85,8 +92,9 @@ function rowPeak(luma: Uint8Array, stride: number, W: number, y: number, xc: num
   let sw = 0;
   let sxw = 0;
   let wid = 0;
-  const a = bx - h < lo ? lo : bx - h;
-  const b = bx + h > hi ? hi : bx + h;
+  // 重心的範圍不受搜尋範圍限制：寬線的平頂可能比搜尋範圍還寬，切掉一邊中心就會量偏
+  const a = bx - h < h ? h : bx - h;
+  const b = bx + h > W - 1 - h ? W - 1 - h : bx + h;
   for (let x = a; x <= b; x++) {
     const r = ridge(luma, stride, x, y, h);
     if (r > best * 0.5) {
@@ -95,8 +103,19 @@ function rowPeak(luma: Uint8Array, stride: number, W: number, y: number, xc: num
       wid++;
     }
   }
+  const xf = sw > 0 ? sxw / sw : bx;
+  if (h >= WIDTH_H) {
+    // 夠寬的線：量實際線寬（中心左右 h 內夠亮的點數）。被身體邊緣蓋住一截時，強度過半的範圍反而變寬，
+    // 看不出來，但亮的點數一定變少（深色衣服）或變多（白衣服）
+    const c = Math.round(xf);
+    const x1 = c - h < 0 ? 0 : c - h;
+    const x2 = c + h > W - 1 ? W - 1 : c + h;
+    const thr = luma[y * stride + bx] - best * 0.5;
+    wid = 0;
+    for (let x = x1; x <= x2; x++) if (luma[y * stride + x] >= thr) wid++;
+  }
   out[2] = wid;
-  return sw > 0 ? sxw / sw : bx;
+  return xf;
 }
 
 /**
@@ -155,24 +174,119 @@ function fitLine(ys: Float64Array, xs: Float64Array, n: number, y0: number, keep
   return [a, b, cnt, yMax - yMin];
 }
 
+/** 擬合容許誤差（px）：寬線的中心本來就量不到那麼準 */
+function fitTol(h: number, base: number): number {
+  'worklet';
+  return h > WIDE_H ? Math.max(base, h * 0.12) : base;
+}
+
+/** 從點擊那一列用尺度 h 沿線往上、往下延伸並擬合。找不到回傳 null。 */
+function extendLine(luma: Uint8Array, stride: number, W: number, H: number, y: number, h: number, xStart: number, contrast: number): LineState | null {
+  'worklet';
+  const out = [0, 0, 0];
+  const minR = contrast * 0.4;
+  const rs = Math.max(2, Math.round(H / 160));
+  const maxPts = Math.ceil(H / rs) + 2;
+  const ys = new Float64Array(maxPts);
+  const xs = new Float64Array(maxPts);
+  const keep = new Uint8Array(maxPts);
+  let n = 0;
+  const x00 = rowPeak(luma, stride, W, y, xStart, h + 2, h, 0, out);
+  if (x00 !== x00) return null;
+  let level = out[1];
+  let levelN = 1;
+  const minLevel = level - contrast * 0.5;
+  const ws: number[] = [out[2]];
+  ys[n] = y;
+  xs[n] = x00;
+  n++;
+  const missLimit = 6;
+  for (let dir = -1; dir <= 1; dir += 2) {
+    let lastX = x00;
+    let lastY = y;
+    let sl = 0;
+    let got = 0;
+    let miss = 0;
+    for (let yy = y + dir * rs; yy >= 2 && yy <= H - 3 && miss < missLimit && n < maxPts; yy += dir * rs) {
+      const pred = lastX + sl * (yy - lastY);
+      // 寬線的平頂很寬，搜尋範圍不用跟著尺度放那麼大；放太大線的盡頭會接到旁邊別的亮東西上
+      const S = (h > WIDE_H ? 2 + h * 0.15 : 2 + h * 0.5) + miss;
+      const xf = rowPeak(luma, stride, W, yy, pred, S, h, minLevel, out);
+      if (xf === xf && out[0] >= minR && Math.abs(xf - pred) <= S + 1) {
+        level += out[1];
+        levelN++;
+        ws.push(out[2]);
+        const slNew = (xf - lastX) / (yy - lastY);
+        got++;
+        sl = got <= 2 ? slNew : sl * 0.7 + slNew * 0.3;
+        lastX = xf;
+        lastY = yy;
+        ys[n] = yy;
+        xs[n] = xf;
+        n++;
+        miss = 0;
+      } else {
+        miss++;
+      }
+    }
+  }
+  if (n < 8) return null;
+  const fit = fitLine(ys, xs, n, y, keep, fitTol(h, 2.5), NaN);
+  if (!fit || fit[2] < 8) return null;
+  let yTop = 1e9;
+  let yBot = -1e9;
+  for (let i = 0; i < n; i++) {
+    if (!keep[i]) continue;
+    if (ys[i] < yTop) yTop = ys[i];
+    if (ys[i] > yBot) yBot = ys[i];
+  }
+  if (yBot - yTop < H * 0.04) return null;
+  ws.sort((p, q) => p - q);
+  return {
+    x0: fit[0],
+    slope: fit[1],
+    y0: y,
+    yTop,
+    yBot,
+    h,
+    w: h >= WIDTH_H ? ws[Math.floor(ws.length * 0.75)] : 0,
+    contrast,
+    level: level / levelN,
+    locked: true,
+    lostFrames: 0,
+    inliers: fit[2],
+    vx: 0,
+    jump: 0,
+    sy: new Float64Array(TRACK_ROWS),
+    sx: new Float64Array(TRACK_ROWS),
+    sk: new Uint8Array(TRACK_ROWS),
+    sw: new Float32Array(TRACK_ROWS),
+    si: new Uint8Array(TRACK_ROWS),
+    wRef: new Float32Array(TRACK_ROWS),
+  };
+}
+
 /**
  * 使用者點擊 (tapX, tapY)（影格像素座標）後辨識終點線。找不到回傳 null。
  */
 export function detectLine(luma: Uint8Array, stride: number, W: number, H: number, tapX: number, tapY: number): LineState | null {
   'worklet';
-  const out = [0, 0, 0];
   const R = Math.max(24, Math.round(W * 0.08));
   let y = Math.round(tapY);
   if (y < 3) y = 3;
   if (y > H - 4) y = H - 4;
 
-  // 1. 決定線寬尺度：由小到大試，取「強度已達最大值 85%」的最小尺度
-  const scales = [2, 3, 4, 6, 8, 12, 16, 24];
+  // 1. 每個尺度在點擊處附近找最強的亮條。
+  //    線寬最多約 2 × 尺度：24 以下是一般跑道線（5 公分寬、2–3 公尺外拍），更大的給「畫面上看起來很寬的線」用
+  //   （離線很近，或拿毛巾、寬膠帶代替終點線），上限是畫面寬度的 9%。
+  const SCALES = [2, 3, 4, 6, 8, 12, 16, 24, 32, 40, 48, 64];
+  const hMax = Math.max(WIDE_H, W * 0.09);
   const resp: number[] = [];
   const pos: number[] = [];
   let maxResp = 0;
-  for (let s = 0; s < scales.length; s++) {
-    const h = scales[s];
+  for (let s = 0; s < SCALES.length; s++) {
+    const h = SCALES[s];
+    if (h > hMax) break;
     let best = -1e9;
     let bestRaw = 0;
     let bx = -1;
@@ -193,92 +307,22 @@ export function detectLine(luma: Uint8Array, stride: number, W: number, H: numbe
     if (bestRaw > maxResp) maxResp = bestRaw;
   }
   if (maxResp < 14) return null; // 點擊處附近沒有夠明顯的白線
-  let h = scales[scales.length - 1];
-  let xStart = pos[pos.length - 1];
-  for (let s = 0; s < scales.length; s++) {
-    if (resp[s] >= 0.85 * maxResp) {
-      h = scales[s];
-      xStart = pos[s];
-      break;
-    }
-  }
-  const contrast = maxResp;
-  const minR = contrast * 0.4;
 
-  // 2. 從點擊處沿線往上、往下延伸
-  const rs = Math.max(2, Math.round(H / 160));
-  const maxPts = Math.ceil(H / rs) + 2;
-  const ys = new Float64Array(maxPts);
-  const xs = new Float64Array(maxPts);
-  const keep = new Uint8Array(maxPts);
-  let n = 0;
-  const x00 = rowPeak(luma, stride, W, y, xStart, h + 2, h, 0, out);
-  if (x00 !== x00) return null;
-  let level = out[1];
-  let levelN = 1;
-  const minLevel = level - contrast * 0.5;
-  ys[n] = y;
-  xs[n] = x00;
-  n++;
-  const missLimit = 6;
-  for (let dir = -1; dir <= 1; dir += 2) {
-    let lastX = x00;
-    let lastY = y;
-    let sl = 0;
-    let got = 0;
-    let miss = 0;
-    for (let yy = y + dir * rs; yy >= 2 && yy <= H - 3 && miss < missLimit && n < maxPts; yy += dir * rs) {
-      const pred = lastX + sl * (yy - lastY);
-      const xf = rowPeak(luma, stride, W, yy, pred, 2 + h * 0.5 + miss, h, minLevel, out);
-      if (xf === xf && out[0] >= minR) {
-        level += out[1];
-        levelN++;
-        const slNew = (xf - lastX) / (yy - lastY);
-        got++;
-        sl = got <= 2 ? slNew : sl * 0.7 + slNew * 0.3;
-        lastX = xf;
-        lastY = yy;
-        ys[n] = yy;
-        xs[n] = xf;
-        n++;
-        miss = 0;
-      } else {
-        miss++;
-      }
+  // 2. 強度夠（達最大值 85%）的尺度都沿線延伸看看，取「跟得最遠」的；差不多遠就取最小的尺度（定位最準）。
+  //    只看點擊那一列會選錯：寬布條上的皺摺、線的反光邊緣在小尺度也是「細亮條」，但延伸不了多遠。
+  let pick: LineState | null = null;
+  let pickSpan = 0;
+  for (let s = 0; s < resp.length; s++) {
+    if (resp[s] < 0.85 * maxResp) continue;
+    const l = extendLine(luma, stride, W, H, y, SCALES[s], pos[s], resp[s]);
+    if (!l) continue;
+    const span = l.yBot - l.yTop;
+    if (span > pickSpan * 1.1) {
+      pick = l;
+      pickSpan = span;
     }
   }
-  if (n < 8) return null;
-  const fit = fitLine(ys, xs, n, y, keep, 2.5, NaN);
-  if (!fit || fit[2] < 8) return null;
-  let yTop = 1e9;
-  let yBot = -1e9;
-  for (let i = 0; i < n; i++) {
-    if (!keep[i]) continue;
-    if (ys[i] < yTop) yTop = ys[i];
-    if (ys[i] > yBot) yBot = ys[i];
-  }
-  if (yBot - yTop < H * 0.04) return null;
-  return {
-    x0: fit[0],
-    slope: fit[1],
-    y0: y,
-    yTop,
-    yBot,
-    h,
-    contrast,
-    level: level / levelN,
-    locked: true,
-    lostFrames: 0,
-    inliers: fit[2],
-    vx: 0,
-    jump: 0,
-    sy: new Float64Array(TRACK_ROWS),
-    sx: new Float64Array(TRACK_ROWS),
-    sk: new Uint8Array(TRACK_ROWS),
-    sw: new Float32Array(TRACK_ROWS),
-    si: new Uint8Array(TRACK_ROWS),
-    wRef: new Float32Array(TRACK_ROWS),
-  };
+  return pick;
 }
 
 /** 線在第 y 列的 x */
@@ -306,6 +350,7 @@ export function trackLine(st: LineState, luma: Uint8Array, stride: number, W: nu
   let S = Math.max(6, W * 0.014) * searchScale;
   if (st.lostFrames > 0) S *= 1 + Math.min(st.lostFrames, 6) * 0.5;
   const x0p = st.x0 + st.vx;
+  const wide = st.h >= WIDTH_H;
   const minR = st.contrast * 0.35;
   // 線的亮度下限：平常嚴格（腿中間露出的跑道沒有線那麼亮）。
   // 但光線突然變暗時線本身也會低於下限，那樣就永遠找不回來，所以連續找不到一陣子之後逐漸放寬
@@ -318,8 +363,11 @@ export function trackLine(st: LineState, luma: Uint8Array, stride: number, W: nu
     if (y < 1 || y > H - 2) continue;
     const xc = x0p + st.slope * (y - st.y0);
     const xf = rowPeak(luma, stride, W, y, xc, S, st.h, minLevel, out);
-    // 線寬明顯比平常窄 = 被身體邊緣蓋住一部分，量到的中心會偏，不採用
-    if (xf === xf && out[0] >= minR && !(st.wRef[i] > 0 && out[2] < st.wRef[i] * 0.72)) {
+    // 線寬明顯比平常窄 = 被身體邊緣蓋住一部分，量到的中心會偏，不採用。
+    // 寬線量的是實際線寬（見 rowPeak），蓋住幾 px 中心就偏一半，所以變寬變窄都不採用
+    const wr = st.wRef[i];
+    const covered = wr > 0 && (wide ? Math.abs(out[2] - wr) > Math.max(2, wr * 0.06) : out[2] < wr * 0.72);
+    if (xf === xf && out[0] >= minR && !covered) {
       st.sy[n] = y;
       st.sx[n] = xf;
       st.sw[n] = out[2];
@@ -329,12 +377,13 @@ export function trackLine(st: LineState, luma: Uint8Array, stride: number, W: nu
     }
   }
   const need = 5;
+  const tol = fitTol(st.h, 2);
   let fit: number[] | null = null;
   if (n >= need) {
-    fit = fitLine(st.sy, st.sx, n, st.y0, st.sk, 2, NaN);
+    fit = fitLine(st.sy, st.sx, n, st.y0, st.sk, tol, NaN);
     // 線被跑者遮住一部分時斜率不可靠（看得到的那一段太短，或邊緣被身體蓋到）：沿用舊斜率，只更新位置。
     // 斜率只要錯一點點，離線比較遠的地方（取樣範圍最上面）就會差好幾 px。
-    if (fit && (fit[3] < span * 0.35 || fit[2] < TRACK_ROWS * 0.6)) fit = fitLine(st.sy, st.sx, n, st.y0, st.sk, 2, st.slope);
+    if (fit && (fit[3] < span * 0.35 || fit[2] < TRACK_ROWS * 0.6)) fit = fitLine(st.sy, st.sx, n, st.y0, st.sk, tol, st.slope);
   }
   if (fit && fit[2] >= need) {
     const partial = fit[2] < TRACK_ROWS * 0.6;
