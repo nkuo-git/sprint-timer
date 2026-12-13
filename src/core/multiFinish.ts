@@ -144,6 +144,12 @@ export type FinishEvent =
       scanTop: number;
       /** 這一格終點線看得到的比例（0–1）。鎖定後明顯小於 1 = 線上有人或東西擋住 */
       visible: number;
+      /**
+       * 診斷用（畫面上顯示一行小字，使用者截圖回報時看得出程式實際看到什麼）：
+       * 最近一次點擊的位置（0–1 影格座標）、點擊處亮條的對比（0–255，低於 MIN_CONTRAST 就找不到線）、
+       * 鎖定的線寬（影格 px，量不出來為 0）、點擊次數
+       */
+      diag?: { tapX: number; tapY: number; contrast: number; width: number; taps: number };
     }
   | { type: 'armed'; t: number }
   /** 待命中終點線有一段時間完全找不到（跑出畫面或整條被擋住）。from、to 為本機時鐘（秒） */
@@ -206,6 +212,11 @@ export interface EngineState {
   /** 上下位移（px），相對於點擊當下 */
   dy: number;
   lineHalfCols: number;
+  /** 診斷用：最近一次點擊的位置（0–1）、點擊處亮條對比、點擊次數 */
+  tapX: number;
+  tapY: number;
+  tapContrast: number;
+  taps: number;
   // 直向輪廓（上下對齊用）
   profN: number;
   profRef: Float32Array;
@@ -294,6 +305,10 @@ export function createEngine(cfg: Partial<MultiConfig> = {}): EngineState {
     yBot0: 0,
     dy: 0,
     lineHalfCols: 1,
+    tapX: 0,
+    tapY: 0,
+    tapContrast: 0,
+    taps: 0,
     profN: 0,
     profRef: new Float32Array(0),
     profOff: 0,
@@ -342,7 +357,8 @@ export function createEngine(cfg: Partial<MultiConfig> = {}): EngineState {
 function lineEvent(eng: EngineState, found: boolean): FinishEvent {
   'worklet';
   const l = eng.line;
-  if (!l) return { type: 'line', found: false, locked: false, xTop: 0, yTop: 0, xBot: 0, yBot: 0, tiltDeg: 0, scanTop: 0, visible: 0 };
+  const diag = { tapX: eng.tapX, tapY: eng.tapY, contrast: eng.tapContrast, width: l ? l.w : 0, taps: eng.taps };
+  if (!l) return { type: 'line', found: false, locked: false, xTop: 0, yTop: 0, xBot: 0, yBot: 0, tiltDeg: 0, scanTop: 0, visible: 0, diag };
   return {
     type: 'line',
     found,
@@ -354,6 +370,7 @@ function lineEvent(eng: EngineState, found: boolean): FinishEvent {
     tiltDeg: lineTiltDeg(l),
     scanTop: Math.max(0, eng.yA + eng.dy) / eng.H,
     visible: l.lostFrames > 0 ? 0 : Math.min(1, l.inliers / TRACK_ROWS),
+    diag,
   };
 }
 
@@ -941,7 +958,12 @@ export function engineTap(eng: EngineState, f: LumaFrame, nx: number, ny: number
   'worklet';
   eng.W = f.width;
   eng.H = f.height;
-  const l = detectLine(f.luma, f.stride, f.width, f.height, nx * f.width, ny * f.height);
+  const dbg = [0];
+  const l = detectLine(f.luma, f.stride, f.width, f.height, nx * f.width, ny * f.height, dbg);
+  eng.tapX = nx;
+  eng.tapY = ny;
+  eng.tapContrast = dbg[0];
+  eng.taps++;
   if (!l) {
     eng.line = null;
     eng.phase = 'idle';

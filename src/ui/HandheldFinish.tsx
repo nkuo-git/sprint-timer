@@ -5,7 +5,8 @@ import { useAccount } from '../account/AccountContext';
 import { MultiFinishCamera, type MultiFinishHandle, type MultiTelemetry } from '../camera/MultiFinishCamera';
 import { frameToView } from '../camera/mapping';
 import type { FinishEvent } from '../core/multiFinish';
-import { AIM_ZONE, aimGuide, noRunnerReport, type AimTone } from '../finish/guide';
+import { AIM_ZONE, aimDiagText, aimGuide, noRunnerReport, type AimTone, type LineDiag } from '../finish/guide';
+import { MIN_CONTRAST } from '../core/lineTracker';
 import type { FinishSession, RunnerMark } from '../finish/session';
 import { useFinishSession } from '../finish/useFinishSession';
 import { RaceDraft } from '../records/draft';
@@ -75,6 +76,8 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
   const [elapsed, setElapsed] = useState(0);
   // 最近一次點畫面沒有找到線（引擎只有在點擊失敗時才會送 found: false）
   const [tapMissed, setTapMissed] = useState(false);
+  // 最近一次點擊的診斷資料（畫面最下面那一行小字）
+  const [diag, setDiag] = useState<LineDiag | null>(null);
 
   const line = session.line;
   const locked = !!line?.locked;
@@ -86,8 +89,10 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
 
   const handleEvent = (e: FinishEvent) => {
     onEvent(e);
-    if (e.type === 'line') setTapMissed(!e.found);
-    else if (e.type === 'armed') {
+    if (e.type === 'line') {
+      setTapMissed(!e.found);
+      if (e.diag) setDiag(e.diag);
+    } else if (e.type === 'armed') {
       setArming(false);
       latest.current.onArmed?.();
     } else if (e.type === 'runner') latest.current.onRunner?.(e.t, e.frameInterval);
@@ -263,6 +268,7 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
                 </View>
                 {aim !== 'tap' ? <AimChecklist checks={guide.checks} /> : null}
                 {aim === 'miss' ? <Btn kind="ghost" title="看看怎麼拍" onPress={help.open} textStyle={{ fontSize: 16, fontWeight: '500' }} /> : null}
+                {tele ? <Text style={{ color: C.faint, fontSize: 12, lineHeight: 18, fontVariant: ['tabular-nums'] }}>{aimDiagText(tele.frameW, tele.frameH, line, diag, MIN_CONTRAST)}</Text> : null}
               </>
             )}
             {idleControls(locked)}

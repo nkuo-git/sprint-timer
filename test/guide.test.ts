@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ShakeMeter, aimGuide, noRunnerReport } from '../src/finish/guide';
+import { ShakeMeter, aimDiagText, aimGuide, noRunnerReport } from '../src/finish/guide';
 import type { LineInfo } from '../src/finish/session';
 
 const line = (o: Partial<LineInfo> = {}): LineInfo => ({ type: 'line', found: true, locked: true, xTop: 0.5, yTop: 0.3, xBot: 0.5, yBot: 0.9, tiltDeg: 1, scanTop: 0.2, visible: 0.95, ...o });
@@ -87,5 +87,16 @@ describe('起跑相機有沒有放穩', () => {
     expect(m.shaky).toBe(false);
     m.reset();
     expect(m.shaky).toBe(false);
+  });
+});
+
+describe('診斷小字（設計稿 40 最下面一行）', () => {
+  const line = { type: 'line', found: true, locked: true, xTop: 0.5, yTop: 0.3, xBot: 0.5, yBot: 0.9, tiltDeg: 0, scanTop: 0.1, visible: 0.964 } as const;
+  it('還沒點、點了找不到、鎖定三種情況', () => {
+    expect(aimDiagText(720, 1280, null, null, 14)).toBe('診斷：影格 720×1280 · 還沒收到點擊');
+    expect(aimDiagText(720, 1280, null, { tapX: 0.42, tapY: 0.551, contrast: 9.3, width: 0, taps: 2 }, 14)).toBe('診斷：影格 720×1280 · 點在 (42%, 55%) · 亮線對比 9，要 14 以上');
+    expect(aimDiagText(720, 1280, null, { tapX: 0.42, tapY: 0.551, contrast: 80, width: 0, taps: 2 }, 14)).toBe('診斷：影格 720×1280 · 點在 (42%, 55%) · 亮線對比 80，但沿著它找不到夠長的直線');
+    expect(aimDiagText(720, 1280, line, { tapX: 0.5, tapY: 0.5, contrast: 120, width: 12, taps: 1 }, 14)).toBe('診斷：影格 720×1280 · 線寬 12px · 看得到 96%');
+    expect(aimDiagText(720, 1280, line, { tapX: 0.5, tapY: 0.5, contrast: 120, width: 0, taps: 1 }, 14)).toBe('診斷：影格 720×1280 · 細線 · 看得到 96%');
   });
 });
