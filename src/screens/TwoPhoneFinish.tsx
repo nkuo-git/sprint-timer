@@ -1,12 +1,15 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text } from 'react-native';
 import { PrecisionClock } from '../../modules/precision-clock';
 import { ClockModel } from '../core/clockSync';
 import { twoPhoneResult, type RaceResult } from '../core/result';
-import { Link, syncRound } from '../net/link';
+import type { NearbyDevice } from '../core/discovery';
+import { Link, PORT, syncRound } from '../net/link';
+import { useNearby } from '../net/nearby';
 import { HandheldFinish, type HandheldHandle } from '../ui/HandheldFinish';
-import { Btn, C, Chip, s } from '../ui/kit';
+import { C, Chip, s } from '../ui/kit';
+import { NearbyPanel } from '../ui/NearbyPanel';
 
 /** 雙手機模式：終點手機（B）。和起跑手機同步時鐘、用高速相機抓衝線。 */
 export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
@@ -17,6 +20,12 @@ export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
   const race = useRef<{ id: string; gun?: number; cross?: { t: number; frameInterval: number }; onset?: number | null; sent?: boolean }>({ id: '' });
   const [host, setHost] = useState('192.168.');
   const [connected, setConnected] = useState(false);
+  // 連線中的那一台：清單上的 key；手動輸入 IP 時是 'manual'
+  const [connecting, setConnecting] = useState<{ key: string; name: string } | null>(null);
+  const [connectErr, setConnectErr] = useState<string | null>(null);
+  const [manual, setManual] = useState(false);
+  const [peerName, setPeerName] = useState('');
+  const connectTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [sync, setSync] = useState<string>('尚未同步');
   const [syncErr, setSyncErr] = useState<number | null>(null);
   const [gunLocal, setGunLocal] = useState<number | null>(null);
@@ -25,6 +34,7 @@ export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
   const [distance, setDistance] = useState<number | null>(null);
   const [status, setStatus] = useState('');
   const [result, setResult] = useState<RaceResult | null>(null);
+  const [linkReady, setLinkReady] = useState(false);
 
   const finish = () => {
     const r = race.current;
@@ -46,6 +56,7 @@ export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
   useEffect(() => {
     const l = new Link(0); // 隨機本機 port
     link.current = l;
+    setLinkReady(true);
     const off = l.on((m) => {
       if (m.type === 'hello') setConnected(true);
       else if (m.type === 'status') {
@@ -94,10 +105,52 @@ export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
     };
   }, [connected]);
 
-  const connect = () => {
-    link.current!.connect(host.trim());
-    link.current!.send({ type: 'hello', role: 'finish', name: 'finish', v: 1 });
+  // 還沒連線時自動搜尋同一個 Wi-Fi／熱點上的起點裝置（連上就停）
+  const nearby = useNearby(link, linkReady && !connected);
+
+  const stopConnecting = () => {
+    connectTimers.current.forEach(clearTimeout);
+    connectTimers.current = [];
   };
+  useEffect(() => stopConnecting, []);
+
+  /** 對起點裝置說 hello，等它回 hello 才算連上。UDP 會掉封包，所以多送幾次；3 秒沒回應就當作連不上 */
+  const connectTo = (address: string, port: number, key: string, name: string) => {
+    const l = link.current;
+    if (!l) return;
+    stopConnecting();
+    setConnectErr(null);
+    setConnecting({ key, name });
+    setPeerName(name);
+    l.connect(address, port);
+    for (let i = 0; i < 6; i++) {
+      connectTimers.current.push(setTimeout(() => l.sendTo({ type: 'hello', role: 'finish', name: 'finish', v: 1 }, { address, port }), i * 400));
+    }
+    connectTimers.current.push(
+      setTimeout(() => {
+        setConnecting(null);
+        setConnectErr(`連不上「${name}」。確認它還停在起點畫面，再點一次。`);
+      }, 3000),
+    );
+  };
+
+  const pick = (d: NearbyDevice) => connectTo(d.address, d.port, d.key, d.name);
+
+  const connectHost = () => {
+    const h = host.trim();
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) {
+      setConnectErr('IP 的格式像 192.168.1.23，請再檢查一次。');
+      return;
+    }
+    connectTo(h, PORT, 'manual', h);
+  };
+
+  useEffect(() => {
+    if (!connected) return;
+    stopConnecting();
+    setConnecting(null);
+    setConnectErr(null);
+  }, [connected]);
 
   const onRunner = (t: number, frameInterval: number) => {
     const r = race.current;
@@ -144,23 +197,31 @@ export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
         connected ? (
           <>
             {!locked && status ? <Text style={{ color: C.warn, fontSize: 14 }}>{status}</Text> : null}
-            <Text style={s.note}>{locked ? '準備好了。等起點手機按「開始口令」就會自動開始記錄。' : '先鎖定終點線，再請起點手機按「開始口令」。'}{'\n'}{sync}</Text>
+            <Text style={s.note}>
+              {locked ? '準備好了。等起點按「開始口令」就會自動開始記錄。' : '先鎖定終點線，再請起點按「開始口令」。'}
+              {'\n'}
+              {peerName ? `已連線：${peerName}　` : ''}
+              {sync}
+            </Text>
           </>
         ) : (
-          <View style={[s.row, { gap: 10 }]}>
-            <TextInput
-              style={[s.input, { flex: 1, textAlign: 'left', minHeight: 56, fontSize: 17 }]}
-              value={host}
-              onChangeText={setHost}
-              placeholder="起跑手機 IP"
-              placeholderTextColor={C.faint}
-              keyboardType="numbers-and-punctuation"
-              accessibilityLabel="起跑手機 IP"
-            />
-            <Btn title="連線" onPress={connect} style={{ paddingHorizontal: 24 }} />
-          </View>
+          <NearbyPanel
+            devices={nearby}
+            connectingKey={connecting?.key ?? null}
+            error={connectErr}
+            manual={manual}
+            host={host}
+            onPick={pick}
+            onManual={(m) => {
+              setManual(m);
+              setConnectErr(null);
+            }}
+            onHost={setHost}
+            onConnectHost={connectHost}
+          />
         )
       }
+      idleOnly={!connected}
     />
   );
 }

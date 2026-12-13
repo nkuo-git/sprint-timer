@@ -5,7 +5,9 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -59,7 +61,20 @@ class StartDeviceViewModel(app: Application) : AndroidViewModel(app) {
 
   private val gun = WatchGun(app)
   private val speech = Speech(app)
-  private val server = StartServer(clock = { GunPlayer.nowSec() })
+  /**
+   * 這支手錶的名字：終點手機自動搜尋時，清單上會用它列出這支手錶，等待畫面也顯示同一個名字。
+   * 優先用使用者在系統裡取的名字（例如「Galaxy Watch6 (ABCD)」），拿不到才用機型。
+   */
+  val deviceName: String = run {
+    val custom = try {
+      Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME)
+    } catch (e: Exception) {
+      null
+    }
+    custom?.trim()?.takeIf { it.isNotEmpty() } ?: Build.MODEL ?: "手錶"
+  }
+
+  private val server = StartServer(clock = { GunPlayer.nowSec() }, name = deviceName)
   private val controller = RaceController(
     clock = { GunPlayer.nowSec() },
     server = server,

@@ -281,7 +281,7 @@ fun App(vm: StartDeviceViewModel, onExit: () -> Unit) {
         )
         WatchScreen.NO_SPEAKER -> NoSpeakerScreen()
         WatchScreen.NO_WIFI -> NoWifiScreen()
-        WatchScreen.CONNECT -> ConnectScreen(ip = vm.ip ?: "", onSolo = { vm.solo = true })
+        WatchScreen.CONNECT -> ConnectScreen(name = vm.deviceName, ip = vm.ip ?: "", onSolo = { vm.solo = true })
         WatchScreen.READY -> ReadyScreen(race, onStart = vm::start, onSettings = { showSettings = true })
         WatchScreen.SETTINGS -> SettingsScreen(vm)
         WatchScreen.SEQUENCE -> SequenceScreen(race, now = vm::now, onCancel = vm::cancel, onStopWaiting = vm::next)
@@ -345,21 +345,25 @@ private fun HomeScreen(hasUpdate: Boolean, onStartDevice: () -> Unit, onSettings
   }
 }
 
-// ---------- 畫面 10：等待終點連線 ----------
+// ---------- 畫面 38（取代 10 的等待畫面）：等終點手機在清單上點這支手錶 ----------
+
+/** 名字要一行放進圓形錶面（可用寬度約 290）：中日韓文字算一個字寬，其他約 0.58 個字寬，太長就縮小 */
+internal fun nameTextSize(name: String): Int {
+  val width = name.sumOf { c -> if (c.code >= 0x2E80) 1.0 else 0.58 }
+  if (width <= 0.0) return 34
+  return (290 / width).toInt().coerceIn(20, 34)
+}
 
 @Composable
-private fun ConnectScreen(ip: String, onSolo: () -> Unit) {
-  Face(padV = 44) {
+private fun ConnectScreen(name: String, ip: String, onSolo: () -> Unit) {
+  Face(padV = 44, gap = 6) {
     Txt("起點手錶", 22, C.dim)
     Chip("Wi-Fi 已連線", C.infoBg, C.infoText, icon = R.drawable.ic_wifi)
-    // IP 最長 15 個字，太長就縮小才放得進圓形錶面
-    val ipSize = when {
-      ip.length <= 13 -> 42
-      ip.length == 14 -> 39
-      else -> 36
-    }
-    Txt(ip, ipSize, C.text, FontWeight.Bold, tabular = true, letterSpacingEm = -0.01f, maxLines = 1)
-    Txt("在終點手機輸入這個 IP", 22, C.soft)
+    // 終點手機會自動找到這支手錶，清單上顯示的就是這個名字
+    Txt(name, nameTextSize(name), C.text, FontWeight.Black, lineHeight = 1.3f, maxLines = 1)
+    Txt("在終點手機點這個名字", 22, C.soft, lineHeight = 1.3f)
+    // IP 留著給「手動輸入 IP」備用
+    Txt(ip, 18, C.dim, tabular = true, lineHeight = 1.3f, maxLines = 1)
     Spacer(Modifier.height(px(0)))
     QuietButton("只發令，不計時", onSolo)
   }

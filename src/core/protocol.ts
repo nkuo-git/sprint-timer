@@ -4,6 +4,10 @@
  */
 export type Msg =
   | { type: 'hello'; role: 'start' | 'finish'; name: string; v: 1 }
+  // 自動搜尋：終點對整個區網問「誰是起點裝置？」，起點裝置（手機或手錶）直接回 here。
+  // 還沒連線就會收送，所以這兩則訊息不代表「已連線」。
+  | { type: 'discover'; id: number; v: 1 }
+  | { type: 'here'; id: number; role: 'start'; name: string; device: 'phone' | 'watch'; v: 1 }
   | { type: 'ping'; id: number; t0: number }
   | { type: 'pong'; id: number; t0: number; t1: number; t2: number }
   | { type: 'arm'; raceId: string } // B → A：終點已就緒，可以開始口令
