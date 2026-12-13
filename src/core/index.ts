@@ -5,4 +5,5 @@ export * from './physics';
 export * from './reaction';
 export * from './result';
 export * from './protocol';
+export * from './voice';
 export * from './discovery';

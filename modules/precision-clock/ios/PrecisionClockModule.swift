@@ -9,6 +9,8 @@ public class PrecisionClockModule: Module {
   private let player = AVAudioPlayerNode()
   private var gunBuffer: AVAudioPCMBuffer?
   private var prepared = false
+  /// 正在播的口令錄音（要留著參考，不然還沒播完就被釋放）
+  private var commandPlayer: AVAudioPlayer?
 
   public func definition() -> ModuleDefinition {
     Name("PrecisionClock")
@@ -46,6 +48,20 @@ public class PrecisionClockModule: Module {
       ]
     }
 
+    // 口令錄音（audio/cmd_*.wav）。放不出來就丟錯，JS 端會改用系統語音合成。
+    // 用獨立的 AVAudioPlayer，不動鳴槍用的 AVAudioEngine 和音訊工作階段設定。
+    AsyncFunction("playCommand") { (clip: String) throws in
+      guard let url = PrecisionClockModule.commandURL(clip) else {
+        throw Exception(name: "NoClip", description: "找不到口令錄音：\(clip)")
+      }
+      let p = try AVAudioPlayer(contentsOf: url)
+      p.prepareToPlay()
+      guard p.play() else {
+        throw Exception(name: "ClipFailed", description: "口令錄音播放失敗：\(clip)")
+      }
+      self.commandPlayer = p
+    }
+
     AsyncFunction("playGunAt") { (at: Double) throws -> [String: Any] in
       guard self.prepared, let buffer = self.gunBuffer else {
         throw Exception(name: "NotPrepared", description: "先呼叫 prepareAudio()")
@@ -63,6 +79,21 @@ public class PrecisionClockModule: Module {
         "method": "ios-scheduled",
       ]
     }
+  }
+
+  /// 口令錄音檔的位置。錄音檔由 podspec 的 resource_bundles 打包成 PrecisionClockAudio.bundle。
+  static func commandURL(_ clip: String) -> URL? {
+    guard ["zh_marks", "zh_set"].contains(clip) else { return nil }
+    let file = "cmd_\(clip)"
+    for bundle in [Bundle(for: PrecisionClockModule.self), Bundle.main] {
+      if let sub = bundle.url(forResource: "PrecisionClockAudio", withExtension: "bundle"),
+        let audio = Bundle(url: sub),
+        let url = audio.url(forResource: file, withExtension: "wav") {
+        return url
+      }
+      if let url = bundle.url(forResource: file, withExtension: "wav") { return url }
+    }
+    return nil
   }
 
   /// 合成槍聲：瞬間起音的白噪音 + 指數衰減，約 0.35 秒。起音在第 0 個樣本。

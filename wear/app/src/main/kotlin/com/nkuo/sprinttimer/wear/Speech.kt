@@ -7,18 +7,21 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import com.nkuo.sprinttimer.wear.core.Announcer
 import com.nkuo.sprinttimer.wear.core.Command
+import expo.modules.precisionclock.shared.CommandPlayer
 import java.util.Locale
 
 enum class CommandLang { ZH, EN }
 
 /**
- * 喊「各就位／預備」。用手錶系統的語音合成；手錶沒有那個語言的語音時改用提示音
+ * 喊「各就位／預備」。中文用 App 內建的台灣國語錄音（和手機 App 同一份，每支裝置聽起來都一樣）；
+ * 英文、或錄音放不出來時用手錶系統的語音合成；手錶沒有那個語言的語音時改用提示音
  * （各就位 = 一長聲，預備 = 兩短聲），確保一定有聲音。口令的時間不需精準，只有槍聲需要。
  */
 class Speech(context: Context) : Announcer {
   @Volatile var lang: CommandLang = CommandLang.ZH
 
   @Volatile private var ready = false
+  private val clips = CommandPlayer(context.applicationContext)
   private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status -> ready = status == TextToSpeech.SUCCESS }
 
   private fun locale(): Locale? {
@@ -36,6 +39,10 @@ class Speech(context: Context) : Announcer {
   }
 
   override fun say(cmd: Command) {
+    if (lang == CommandLang.ZH) {
+      val clip = if (cmd == Command.MARKS) R.raw.cmd_zh_marks else R.raw.cmd_zh_set
+      if (clips.play(clip)) return
+    }
     val loc = if (ready) locale() else null
     if (loc == null) {
       beep(cmd)
@@ -83,6 +90,7 @@ class Speech(context: Context) : Announcer {
 
   /** 取消這一趟時把還沒講完的口令停掉 */
   fun stop() {
+    clips.stop()
     try {
       tts.stop()
     } catch (e: Exception) {
@@ -90,6 +98,7 @@ class Speech(context: Context) : Announcer {
   }
 
   fun close() {
+    clips.stop()
     try {
       tts.shutdown()
     } catch (e: Exception) {

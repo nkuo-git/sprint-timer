@@ -24,10 +24,15 @@ export interface GunResult {
   method: string;
 }
 
+/** App 內建的口令錄音：台灣國語的「各就位」「預備」 */
+export type CommandClip = 'zh_marks' | 'zh_set';
+
 interface NativeModule {
   now(): number;
   prepareAudio(): Promise<AudioInfo>;
   playGunAt(at: number): Promise<GunResult>;
+  /** 播放內建的口令錄音；放不出來會 reject */
+  playCommand(clip: CommandClip): Promise<void>;
   /** Android：後鏡頭影格時間戳來源。'realtime' 才能直接比較；iOS 一律回 'host' */
   cameraTimestampSource(): string;
 }
@@ -38,5 +43,6 @@ export const PrecisionClock = {
   now: (): number => Native.now(),
   prepareAudio: () => Native.prepareAudio(),
   playGunAt: (at: number) => Native.playGunAt(at),
+  playCommand: (clip: CommandClip) => Native.playCommand(clip),
   cameraTimestampSource: () => Native.cameraTimestampSource(),
 };

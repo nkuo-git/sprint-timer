@@ -11,7 +11,7 @@ iOS 與 Android 都要支援，並提供兩種模式。
 | 相機 | react-native-vision-camera v5 + worklets | 支援指定 fps（120/240）、逐格在原生執行緒處理、每格有硬體時間戳 |
 | 時鐘 / 槍聲 | 自寫原生模組 `modules/precision-clock`（Swift / Kotlin） | 需要和相機**同一個時基**的時鐘，以及能回報「槍聲實際從喇叭發出時間」的播放 |
 | 兩機通訊 | 區網 UDP（react-native-udp） | 見下方「為什麼不用藍牙」 |
-| 口令 | expo-speech（語音合成） | 「各就位／預備」時間不需精準，只有槍聲需要 |
+| 口令 | 內建錄音（台灣國語）＋ expo-speech | 中文「各就位／預備」播 App 內建的錄音（`modules/precision-clock` 的 `playCommand`，手機和手錶同一份），每支裝置聽起來都一樣；英文或錄音放不出來時用系統語音合成。時間不需精準，只有槍聲需要 |
 
 ## 時間基準（最關鍵的設計）
 所有時間都用同一個單調時鐘（秒，float64）：
@@ -135,7 +135,7 @@ wear/core/   純 Kotlin，有單元測試
 wear/app/    手錶 App
   WifiLink.kt        要求系統打開 Wi-Fi，並把 UDP socket 綁在 Wi-Fi 上
   WatchGun.kt        鳴槍（共用手機的 GunPlayer）
-  Speech.kt          語音口令（系統語音合成，沒有該語言時改用提示音）
+  Speech.kt          語音口令（中文播內建錄音；英文用系統語音合成，沒有該語言時改用提示音）
   Updater.kt         App 內更新：查最新 Release、下載、交給系統安裝
   PhoneLinkService.kt 接配對手機 App 的要求：回報版本、接收手機傳來的新版並安裝
   Ui.kt              畫面（設計稿：Claude Design 畫面 10–15、26、32–34）
@@ -171,7 +171,7 @@ modules/precision-clock/android/.../shared/GunPlayer.kt   手機和手錶共用�
 ### 待實機驗證
 - 手錶喇叭在起跑線旁聽不聽得清楚；鳴槍時刻的量測在手錶上準不準（和手機一樣，用錄音或高速攝影對照）。
 - 手錶連終點手機熱點的距離；螢幕關閉（蓋住錶面）時同步是否持續。
-- 手錶上有沒有中文語音（沒有時會改用提示音）。
+- 內建的中文口令錄音在手錶喇叭上清不清楚；手錶上有沒有英文語音（沒有時會改用提示音）。
 - App 內更新在實體手錶上裝不裝得起來（不同廠牌、不同 Wear OS 版本可能不一樣）。
 - 從手機更新手錶：配對連線在實體手錶上找不找得到 App、藍牙傳 17 MB 要多久、背景收到檔案後能不能自己安裝。
 

@@ -66,6 +66,8 @@ android {
     getByName("main") {
       // 和手機 App 共用的鳴槍程式（不依賴 Expo）
       java.srcDir("../../modules/precision-clock/android/src/main/java/expo/modules/precisionclock/shared")
+      // 和手機 App 共用的口令錄音（res/raw/cmd_*.wav）
+      res.srcDir("../../modules/precision-clock/android/src/main/res")
     }
   }
 }
