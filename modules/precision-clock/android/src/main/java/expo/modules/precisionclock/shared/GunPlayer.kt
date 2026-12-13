@@ -50,22 +50,6 @@ class GunPlayer(private val context: Context) {
     return am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
   }
 
-  /** CLOCK_BOOTTIME − CLOCK_MONOTONIC（秒），取五次中來回最短的那次 */
-  private fun bootMinusMono(): Double {
-    var best = Long.MAX_VALUE
-    var diff = 0L
-    repeat(5) {
-      val a = System.nanoTime()
-      val b = SystemClock.elapsedRealtimeNanos()
-      val c = System.nanoTime()
-      if (c - a < best) {
-        best = c - a
-        diff = b - (a + c) / 2
-      }
-    }
-    return diff / 1e9
-  }
-
   private fun buildPcm(): ShortArray {
     val lead = (sampleRate * leadSec).roundToInt()
     val gun = (sampleRate * 0.35).roundToInt()
@@ -192,5 +176,21 @@ class GunPlayer(private val context: Context) {
   companion object {
     /** 現在時刻（秒），和相機影格時間、鳴槍時間同一個時基 */
     fun nowSec(): Double = SystemClock.elapsedRealtimeNanos() / 1e9
+
+    /** CLOCK_BOOTTIME − CLOCK_MONOTONIC（秒），取五次中來回最短的那次 */
+    fun bootMinusMono(): Double {
+      var best = Long.MAX_VALUE
+      var diff = 0L
+      repeat(5) {
+        val a = System.nanoTime()
+        val b = SystemClock.elapsedRealtimeNanos()
+        val c = System.nanoTime()
+        if (c - a < best) {
+          best = c - a
+          diff = b - (a + c) / 2
+        }
+      }
+      return diff / 1e9
+    }
   }
 }

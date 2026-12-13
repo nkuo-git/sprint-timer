@@ -26,6 +26,9 @@ class PrecisionClockModule : Module() {
 
     Function("now") { GunPlayer.nowSec() }
 
+    // 影格時間戳不是 REALTIME 的手機多半用 CLOCK_MONOTONIC：加上這個值就換到 now() 的時基
+    Function("monotonicOffset") { GunPlayer.bootMinusMono() }
+
     Function("cameraTimestampSource") {
       try {
         val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager

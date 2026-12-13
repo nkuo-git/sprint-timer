@@ -30,6 +30,8 @@ interface NativeModule {
   playGunAt(at: number): Promise<GunResult>;
   /** Android：後鏡頭影格時間戳來源。'realtime' 才能直接比較；iOS 一律回 'host' */
   cameraTimestampSource(): string;
+  /** Android：CLOCK_BOOTTIME − CLOCK_MONOTONIC（秒）。影格時間戳不是 realtime 的手機要加回這個值；iOS 回 0 */
+  monotonicOffset?(): number;
 }
 
 const Native = requireNativeModule<NativeModule>('PrecisionClock');
@@ -39,4 +41,5 @@ export const PrecisionClock = {
   prepareAudio: () => Native.prepareAudio(),
   playGunAt: (at: number) => Native.playGunAt(at),
   cameraTimestampSource: () => Native.cameraTimestampSource(),
+  monotonicOffset: (): number => Native.monotonicOffset?.() ?? 0,
 };

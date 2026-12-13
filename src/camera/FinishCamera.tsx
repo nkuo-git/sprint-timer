@@ -11,6 +11,7 @@ import {
   type DetectorState,
 } from '../core/finishLine';
 import { PrecisionClock } from '../../modules/precision-clock';
+import { frameSeconds } from './frameClock';
 import { FinishOverlay } from './overlay';
 
 export interface FinishRegion {
@@ -107,7 +108,7 @@ export const FinishCamera = forwardRef<FinishCameraHandle, Props>(function Finis
         if (code === CMD_LEARN) startLearning(st);
         else if (code === CMD_STOP) st.phase = 'idle';
       }
-      const t = frame.timestamp;
+      const t = frameSeconds(frame.timestamp);
       const res = processFrame(st, {
         t,
         width: W,
