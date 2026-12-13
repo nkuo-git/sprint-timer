@@ -11,4 +11,6 @@ Pod::Spec.new do |s|
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
   s.dependency 'ExpoModulesCore'
   s.source_files = '**/*.{h,m,swift}'
+  # 口令錄音（各就位／預備）。和 android/src/main/res/raw 裡的是同一份。
+  s.resource_bundles = { 'PrecisionClockAudio' => ['audio/*.wav'] }
 end

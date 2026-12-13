@@ -1,4 +1,3 @@
-import * as Speech from 'expo-speech';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Alert, BackHandler, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useAccount } from '../account/AccountContext';
@@ -9,6 +8,7 @@ import { RunSession, type GpsState, type RunSnapshot } from '../run/session';
 import { fileStorage } from '../storage/fileStorage';
 import { Btn, C, Header, NUM, s } from '../ui/kit';
 import { RouteMap } from '../ui/RouteMap';
+import { say } from './commands';
 import { RunSummary, type RunSaveState } from './RunSummary';
 
 const TARGETS: (number | null)[] = [null, 1000, 3000, 5000, 10000];
@@ -28,7 +28,7 @@ export function LongRun({ onBack, onHome }: { onBack(): void; onHome(): void }) 
         location: phoneLocation,
         now: () => Date.now(),
         save: (run) => service.saveRun(run),
-        speak: (text) => Speech.speak(text, { language: 'zh-TW', rate: 0.95 }),
+        speak: (text) => say(text, 'zh-TW', 0.95),
         newId: uuid,
       }),
     [service, key],
