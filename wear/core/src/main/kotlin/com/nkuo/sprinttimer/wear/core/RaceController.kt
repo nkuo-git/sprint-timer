@@ -75,6 +75,8 @@ class RaceController(
   /** 鳴槍時間重送的間隔與最長持續時間 */
   private val gunResendEverySec: Double = 1.0,
   private val gunResendForSec: Double = 600.0,
+  /** 終點那邊有動靜（有人操作、正在記錄、傳來訊息）：手錶用它決定要不要因為閒置關螢幕 */
+  private val onPeerActive: () -> Unit = {},
   private val onState: (StartState) -> Unit,
 ) : StartServer.Listener {
   @Volatile var config: StartSequenceConfig = StartSequenceConfig()
@@ -222,6 +224,8 @@ class RaceController(
   override fun onPeer(address: String) {
     update { it.copy(connected = true) }
   }
+
+  override fun onPeerActive() = onPeerActive.invoke()
 
   override fun onResult(m: Msg.Result) {
     val r = race ?: return

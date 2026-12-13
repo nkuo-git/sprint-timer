@@ -31,6 +31,12 @@ class StartServer(
     fun onArm(raceId: String) {}
 
     fun onResult(m: Msg.Result) {}
+
+    /**
+     * 終點那邊有動靜：有人操作、正在記錄（active），或傳來連線、就緒、成績。
+     * 每 8 秒一輪的時鐘同步（ping）不算，否則手錶永遠不會因為閒置關螢幕。
+     */
+    fun onPeerActive() {}
   }
 
   @Volatile var listener: Listener? = null
@@ -121,14 +127,21 @@ class StartServer(
           lastHeardAt = tRecv
           adoptPeer(from)
           sendTo(s, Msg.Hello("start", name), from)
+          listener?.onPeerActive()
         }
         is Msg.Arm -> {
           lastHeardAt = tRecv
           listener?.onArm(m.raceId)
+          listener?.onPeerActive()
         }
         is Msg.Result -> {
           lastHeardAt = tRecv
           listener?.onResult(m)
+          listener?.onPeerActive()
+        }
+        Msg.Active -> {
+          lastHeardAt = tRecv
+          listener?.onPeerActive()
         }
         else -> {}
       }

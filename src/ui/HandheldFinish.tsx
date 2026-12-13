@@ -9,6 +9,7 @@ import { AIM_ZONE, aimDiagText, aimGuide, noRunnerReport, type AimTone, type Lin
 import { MIN_CONTRAST } from '../core/lineTracker';
 import type { FinishSession, RunnerMark } from '../finish/session';
 import { useFinishSession } from '../finish/useFinishSession';
+import { useIdleBusy } from '../idle/IdleScreen';
 import { RaceDraft } from '../records/draft';
 import { distanceLabel } from '../records/format';
 import type { RaceMode } from '../records/types';
@@ -84,6 +85,8 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
   const line = session.line;
   const locked = !!line?.locked;
   const armed = session.phase === 'armed';
+  // 學習背景、待命等鳴槍、記錄衝線的期間，螢幕不因為閒置而關
+  useIdleBusy('finish-session', armed || arming);
   const guide = aimGuide(line, tapMissed);
   const aim = guide.state;
   const aiming = !armed && !arming && !showResults;

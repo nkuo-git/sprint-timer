@@ -311,3 +311,44 @@ GPS 每個點都有幾公尺的誤差，直接把相鄰兩點的距離加起來�
 在手機上一呼叫就丟例外；Node 測試跑的是原始碼（函式宣告會提升），測不出來。
 v0.14 到 v0.17 就是這樣：`setupGeometry` 呼叫了寫在後面的 `setupHorizontal`，手機上點到終點線時畫面完全沒反應。
 `test/workletBuild.test.ts` 用同一個 plugin 改寫後檢查順序，並在模擬的獨立執行環境把終點流程跑一遍。
+
+
+## 閒置自動關閉螢幕
+
+設計稿 43–47。計時畫面（起點、終點、單手機）和手錶起點機原本讓螢幕一直亮著，很耗電。現在：
+沒有在跑口令、沒有在計時、也沒有人操作，超過使用者選的時間（1／3／5／10 分鐘或不關閉，預設 3 分鐘）就放手，
+讓系統把螢幕關掉。App 不能自己直接關螢幕，只能「不再讓螢幕保持亮著」，所以系統的螢幕逾時比設定長時，以系統為準。
+
+### 規則
+
+- 算「有動靜」：碰螢幕（手錶還包含轉錶冠）、App 回到前景、連線中的另一支裝置有動靜。
+- 算「正在計時」（不關）：起點從各就各位到鳴槍後兩秒；終點從學習背景到按下「全部跑完，看成績」；手錶從倒數到收到成績。
+  一段計時最多撐 15 分鐘（`BUSY_MAX_S`），避免按了開始就忘了、螢幕亮到沒電。
+- 兩支裝置一起亮、一起關：有動靜或正在計時的那一支送 `{ type: 'active' }`（操作時最快 5 秒一次，計時中每 10 秒一次），
+  收到的那一支重新起算。收到的通知不會再轉送，否則兩支互相叫醒、永遠不關。同步用的 ping／pong 不算動靜。
+- 手機關閉前 30 秒蓋一層倒數（設計稿 45），碰一下取消；手錶不倒數。
+- 螢幕關掉的裝置沒辦法計時，所以另一支會提醒：起跑手機 25 秒沒收到終點的任何訊息（`Link.lastHeardAt`）顯示
+  「終點手機沒有回應」（設計稿 46）；終點手機同步失敗時，同步標籤變成黃色的「起點沒有回應」。
+
+### 程式
+
+```
+src/core/idle.ts          規則：IdleTimer（何時倒數、何時放手）、ActivityBeacon（何時通知另一支）、peerQuiet
+src/idle/IdleScreen.tsx   IdleProvider（包在 App 最外層，接住每次碰螢幕、控制 expo-keep-awake、存設定 settings.json）
+                          useIdleScreen()（計時畫面用，取代 useKeepAwake）、useIdleBusy()（正在計時）、useIdleSetting()
+src/ui/IdleWarning.tsx    倒數提醒、「沒有回應」橫幅
+src/screens/Settings.tsx  設定頁（首頁右上角的設定鈕進來）
+wear/core/.../Idle.kt     手錶的同一套規則（沒有倒數）；StartServer 收到 active 會呼叫 onPeerActive
+wear/app/.../MainActivity.kt        依 vm.keepScreenOn 加上或拿掉 FLAG_KEEP_SCREEN_ON；每次觸控、轉錶冠回報 userActivity
+wear/app/.../StartDeviceViewModel.kt 閒置計時、設定（idleMin）、通知終點手機
+```
+
+測試：`test/idle.test.ts`、`wear/core/.../IdleTest.kt`、`StartServerTest.reportsPeerActivityButNotForClockSync`。
+
+### 待實機驗證
+
+- 放手之後系統是否真的會關螢幕（相機預覽開著時），以及多久關。
+- 螢幕關掉再喚醒後：畫面狀態、連線、終點線鎖定是否還在。
+- 說明面板（Modal）開著時碰螢幕不會被算到，倒數提醒也蓋不到它上面。
+- 手錶：放手後系統多久關螢幕、App 會不會被收回錶面；設定頁三頁用錶冠換頁是否順。
+- iOS 尚未建置。

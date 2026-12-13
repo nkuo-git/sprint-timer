@@ -108,12 +108,13 @@ export function IconBtn({ label, glyph, onPress, translucent }: { label: string;
   );
 }
 
-/** 狀態小膠囊。tone: info（藍，同步/連線）、neutral、bad、overlay（相機畫面上） */
-export function Chip({ text, tone = 'neutral', dot }: { text: string; tone?: 'info' | 'neutral' | 'bad' | 'overlay'; dot?: boolean }) {
+/** 狀態小膠囊。tone: info（藍，同步/連線）、neutral、bad、warn（黃，要注意）、overlay（相機畫面上） */
+export function Chip({ text, tone = 'neutral', dot }: { text: string; tone?: 'info' | 'neutral' | 'bad' | 'warn' | 'overlay'; dot?: boolean }) {
   const t = {
     info: { bg: C.infoBg, fg: C.infoText, dot: C.info },
     neutral: { bg: C.raised, fg: C.soft, dot: C.dim },
     bad: { bg: C.badBg, fg: C.badText, dot: C.bad },
+    warn: { bg: 'rgba(58,42,12,0.92)', fg: C.warn, dot: C.warn },
     overlay: { bg: 'rgba(14,17,22,0.8)', fg: C.text, dot: C.info },
   }[tone];
   return (

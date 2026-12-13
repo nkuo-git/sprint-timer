@@ -21,6 +21,9 @@ class ProtocolTest {
     // 手機沒有反應時間時 JSON.stringify 會省略 undefined 的欄位
     assertEquals(Msg.Result("ab12cd", 11.417), decode("""{"type":"result","raceId":"ab12cd","raw":11.417}"""))
     assertEquals(Msg.Reaction("x", null), decode("""{"type":"reaction","raceId":"x","tOnset":null}"""))
+    // 閒置關螢幕：對方有動靜
+    assertEquals(Msg.Active, decode("""{"type":"active"}"""))
+    assertEquals("""{"type":"active"}""", encode(Msg.Active))
   }
 
   @Test

@@ -15,7 +15,10 @@ export type Msg =
   | { type: 'gun'; raceId: string; tGun: number }
   | { type: 'reaction'; raceId: string; tOnset: number | null }
   | { type: 'result'; raceId: string; raw: number; reaction?: number; falseStart?: boolean }
-  | { type: 'ack'; of: string; raceId: string };
+  | { type: 'ack'; of: string; raceId: string }
+  // 兩邊都會送：這一支有人操作或正在計時。收到的那一支就不會因為閒置而關螢幕（兩支一起亮、一起關）。
+  // 舊版 App 和手錶看不懂這則訊息會直接丟掉，不影響計時。
+  | { type: 'active' };
 
 export function encode(m: Msg): string {
   return JSON.stringify(m);

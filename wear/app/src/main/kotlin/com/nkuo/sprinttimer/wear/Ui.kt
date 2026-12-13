@@ -664,12 +664,12 @@ private fun RingFace(fraction: Float, content: @Composable () -> Unit) {
   }
 }
 
-// ---------- 畫面 33、34：設定（上下兩頁：口令設定、版本） ----------
+// ---------- 畫面 33、47、34：設定（上下三頁：口令設定、閒置多久關螢幕、版本） ----------
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SettingsScreen(vm: StartDeviceViewModel) {
-  val pager = rememberPagerState(pageCount = { 2 })
+  val pager = rememberPagerState(pageCount = { SETTINGS_PAGES })
   val scope = rememberCoroutineScope()
   val focus = remember { FocusRequester() }
   LaunchedEffect(Unit) {
@@ -683,9 +683,9 @@ private fun SettingsScreen(vm: StartDeviceViewModel) {
     Modifier
       .fillMaxSize()
       .background(C.bg)
-      // 轉錶冠：往下轉到版本頁，往上轉回口令設定
+      // 轉錶冠：一次換一頁。從已經停好的那一頁算，轉一下會連續送很多事件，這樣不會一口氣跳過中間那頁
       .onRotaryScrollEvent { e ->
-        val target = if (e.verticalScrollPixels > 0) 1 else 0
+        val target = (pager.settledPage + if (e.verticalScrollPixels > 0) 1 else -1).coerceIn(0, SETTINGS_PAGES - 1)
         if (target != pager.targetPage) scope.launch { pager.animateScrollToPage(target) }
         true
       }
@@ -695,6 +695,13 @@ private fun SettingsScreen(vm: StartDeviceViewModel) {
     VerticalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
       if (page == 0) {
         CommandSettingsPage(vm, onMore = { scope.launch { pager.animateScrollToPage(1) } })
+      } else if (page == 1) {
+        IdlePage(
+          minutes = vm.idleMinutes,
+          onChange = { d -> vm.changeIdle(d) },
+          onPrev = { scope.launch { pager.animateScrollToPage(0) } },
+          onNext = { scope.launch { pager.animateScrollToPage(2) } },
+        )
       } else {
         VersionPage(
           version = vm.currentVersion,
@@ -709,7 +716,9 @@ private fun SettingsScreen(vm: StartDeviceViewModel) {
   }
 }
 
-/** 右邊的捲動位置弧線：上半＝口令設定，下半＝版本 */
+private const val SETTINGS_PAGES = 3
+
+/** 右邊的捲動位置弧線：由上到下＝口令設定、閒置關螢幕、版本 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ScrollArc(pager: PagerState) {
@@ -718,13 +727,15 @@ private fun ScrollArc(pager: PagerState) {
     val r = size.minDimension / 2 * (180f / 192f)
     val topLeft = Offset(center.x - r, center.y - r)
     val arcSize = Size(r * 2, r * 2)
-    val pos = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+    val last = (pager.pageCount - 1).coerceAtLeast(1)
+    val pos = ((pager.currentPage + pager.currentPageOffsetFraction) / last).coerceIn(0f, 1f)
+    val thumb = 50f / pager.pageCount
     drawArc(C.raised, startAngle = -25f, sweepAngle = 50f, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(width = strokePx, cap = StrokeCap.Round))
-    drawArc(C.soft, startAngle = -25f + 25f * pos, sweepAngle = 25f, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(width = strokePx, cap = StrokeCap.Round))
+    drawArc(C.soft, startAngle = -25f + (50f - thumb) * pos, sweepAngle = thumb, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(width = strokePx, cap = StrokeCap.Round))
   }
 }
 
-/** 畫面 33：口令語言、倒數秒數（原本的畫面 14），最下面提示往下還有版本 */
+/** 畫面 33：口令語言、倒數秒數（原本的畫面 14），最下面提示往下還有螢幕設定 */
 @Composable
 private fun CommandSettingsPage(vm: StartDeviceViewModel, onMore: () -> Unit) {
   Box(Modifier.fillMaxSize().background(C.bg)) {
@@ -756,6 +767,55 @@ private fun CommandSettingsPage(vm: StartDeviceViewModel, onMore: () -> Unit) {
         .align(Alignment.BottomCenter)
         .padding(bottom = px(8))
         .clickable(role = Role.Button, onClick = onMore)
+        .padding(horizontal = px(24)),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Txt("螢幕", 18, C.dim, maxLines = 1)
+      Icon(R.drawable.ic_chevron_down, 20, C.dim)
+    }
+  }
+}
+
+/** 畫面 47：閒置多久關螢幕（1、3、5、10 分鐘、不關閉）。上面提示往上是口令設定，下面提示往下是版本 */
+@Composable
+private fun IdlePage(minutes: Int?, onChange: (Int) -> Unit, onPrev: () -> Unit, onNext: () -> Unit) {
+  Box(Modifier.fillMaxSize().background(C.bg)) {
+    Column(
+      modifier = Modifier
+        .align(Alignment.TopCenter)
+        .padding(top = px(10))
+        .clickable(role = Role.Button, onClick = onPrev)
+        .padding(horizontal = px(24)),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Icon(R.drawable.ic_chevron_up, 20, C.dim)
+      Txt("口令", 18, C.dim, maxLines = 1)
+    }
+    Column(
+      modifier = Modifier.fillMaxSize().padding(start = px(40), end = px(40), top = px(44), bottom = px(52)),
+      verticalArrangement = Arrangement.spacedBy(px(8), Alignment.CenterVertically),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Txt("閒置多久關螢幕", 22, C.dim)
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(px(10))) {
+        StepButton(R.drawable.ic_minus, "縮短") { onChange(-1) }
+        Row(modifier = Modifier.width(px(124)), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Center) {
+          if (minutes == null) {
+            Txt("不關閉", 34, C.warn, FontWeight.Black, maxLines = 1)
+          } else {
+            Txt(minutes.toString(), 48, C.text, FontWeight.Bold, tabular = true, maxLines = 1)
+            Txt(" 分", 24, C.soft, modifier = Modifier.padding(bottom = px(8)))
+          }
+        }
+        StepButton(R.drawable.ic_plus, "延長") { onChange(1) }
+      }
+      Txt(if (minutes == null) "螢幕一直亮著，比較耗電" else "口令中、等成績時不會關", 20, C.dim)
+    }
+    Column(
+      modifier = Modifier
+        .align(Alignment.BottomCenter)
+        .padding(bottom = px(8))
+        .clickable(role = Role.Button, onClick = onNext)
         .padding(horizontal = px(24)),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {

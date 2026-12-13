@@ -7,17 +7,25 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import com.nkuo.sprinttimer.wear.core.ActivityBeacon
+import com.nkuo.sprinttimer.wear.core.DEFAULT_IDLE_MIN
+import com.nkuo.sprinttimer.wear.core.IdleTimer
+import com.nkuo.sprinttimer.wear.core.Msg
 import com.nkuo.sprinttimer.wear.core.Phase
 import com.nkuo.sprinttimer.wear.core.RaceController
 import com.nkuo.sprinttimer.wear.core.ReleaseInfo
 import com.nkuo.sprinttimer.wear.core.StartSequenceConfig
 import com.nkuo.sprinttimer.wear.core.StartServer
 import com.nkuo.sprinttimer.wear.core.StartState
+import com.nkuo.sprinttimer.wear.core.idleChoice
+import com.nkuo.sprinttimer.wear.core.idleStored
+import com.nkuo.sprinttimer.wear.core.stepIdleChoice
 import expo.modules.precisionclock.shared.GunPlayer
 import kotlin.concurrent.thread
 
@@ -80,6 +88,7 @@ class StartDeviceViewModel(app: Application) : AndroidViewModel(app) {
     server = server,
     announcer = speech,
     gun = gun,
+    onPeerActive = { main.post { peerActivity() } },
     onState = { s -> main.post { onRaceState(s) } },
   )
   private val wifi = WifiLink(app) { network, ip ->
@@ -121,6 +130,27 @@ class StartDeviceViewModel(app: Application) : AndroidViewModel(app) {
   /** 按開始後倒數幾秒才喊「各就各位」 */
   var leadInSec by mutableStateOf(prefs.getInt("leadIn", 5).coerceIn(LEAD_IN_MIN, LEAD_IN_MAX))
     private set
+
+  /** 閒置幾分鐘後關螢幕（畫面 47）；null = 不關閉 */
+  var idleMinutes by mutableStateOf(idleChoice(prefs.getInt("idleMin", DEFAULT_IDLE_MIN)))
+    private set
+
+  /**
+   * 螢幕現在要不要保持亮著，MainActivity 照這個設定視窗。
+   * 口令中、等成績時一定亮著；其他時候手錶和終點手機都沒人操作超過 [idleMinutes] 就放手，交給系統關螢幕。
+   */
+  var keepScreenOn by mutableStateOf(true)
+    private set
+
+  private val idle = IdleTimer(idleMinutes?.let { it * 60.0 }, idleNow())
+  private val beacon = ActivityBeacon()
+  private var foreground = false
+  private val idleTick = object : Runnable {
+    override fun run() {
+      refreshIdle()
+      if (foreground) main.postDelayed(this, 1000)
+    }
+  }
 
   /** App 內更新的狀態。只在待命時顯示，不會打斷進行中的一趟。 */
   var update by mutableStateOf<UpdateUi>(UpdateUi.None)
@@ -237,6 +267,50 @@ class StartDeviceViewModel(app: Application) : AndroidViewModel(app) {
   /** 接收或安裝太久沒動靜：收起畫面，回到待命（手機那邊會顯示失敗）。 */
   fun dismissPhoneUpdate() = PhoneUpdate.set(PhoneUpdate.State.None)
 
+  /** 閒置用的時鐘（秒）：手錶睡著時也會走 */
+  private fun idleNow(): Double = SystemClock.elapsedRealtime() / 1000.0
+
+  /** 有人點螢幕或轉錶冠（MainActivity 每次觸控都會呼叫，所以要很輕） */
+  fun userActivity() {
+    val now = idleNow()
+    idle.activity(now)
+    // 告訴終點手機這邊有人在用，它才不會自己關螢幕
+    if (beacon.onActivity(now)) server.sendReliable(Msg.Active, times = 1)
+    if (!keepScreenOn) keepScreenOn = true
+  }
+
+  /** 終點手機那邊有動靜 */
+  private fun peerActivity() {
+    idle.activity(idleNow())
+    if (!keepScreenOn) keepScreenOn = true
+  }
+
+  /** 每秒一次：時間到了就放手；口令中、等成績時每 10 秒通知終點手機一次 */
+  private fun refreshIdle() {
+    val now = idleNow()
+    if (beacon.onTick(now, idle.isBusy(now))) server.sendReliable(Msg.Active, times = 1)
+    val keep = idle.keepOn(now)
+    if (keep != keepScreenOn) keepScreenOn = keep
+  }
+
+  /** App 到前景／離開前景。回到前景（包含螢幕關掉後再喚醒）算一次動靜 */
+  fun onForeground(on: Boolean) {
+    foreground = on
+    main.removeCallbacks(idleTick)
+    if (on) {
+      userActivity()
+      main.postDelayed(idleTick, 1000)
+    }
+  }
+
+  /** 設定頁的加減鈕：1、3、5、10 分鐘、不關閉 */
+  fun changeIdle(delta: Int) {
+    idleMinutes = stepIdleChoice(idleMinutes, delta)
+    prefs.edit().putInt("idleMin", idleStored(idleMinutes)).apply()
+    idle.setTimeoutS(idleMinutes?.let { it * 60.0 }, idleNow())
+    keepScreenOn = true
+  }
+
   /** 和鳴槍時間同一個時鐘（秒），畫面用它算倒數與進度 */
   fun now(): Double = GunPlayer.nowSec()
 
@@ -271,6 +345,8 @@ class StartDeviceViewModel(app: Application) : AndroidViewModel(app) {
 
   private fun onRaceState(s: StartState) {
     race = s
+    // 倒數、口令、鳴槍後等成績：螢幕不因為閒置而關
+    idle.setBusy(s.phase == Phase.COUNTDOWN || s.phase == Phase.MARKS || s.phase == Phase.SET || s.phase == Phase.GUN, idleNow())
     if (s.phase == Phase.IDLE || s.phase == Phase.RESULT || s.phase == Phase.NO_RESULT) {
       if (wakeLock.isHeld) wakeLock.release()
     }
@@ -299,6 +375,7 @@ class StartDeviceViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   override fun onCleared() {
+    main.removeCallbacks(idleTick)
     UpdateReceiver.onInstallFailed = null
     PhoneUpdate.onChange = null
     controller.close()
