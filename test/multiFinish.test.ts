@@ -287,4 +287,27 @@ describe('手持多人終點偵測', () => {
       }
     }
   }, 120000);
+
+  it('line 事件帶診斷資料：點在哪、那裡的亮線對比、線寬、點了幾次', () => {
+    const sc = makeScene({ fps: 60, duration: 0.2, lineHalfW: 6 });
+    const eng = createEngine();
+    type LineEv = Extract<FinishEvent, { type: 'line' }>;
+    const lines: LineEv[] = [];
+    sc.frames.forEach((f, k) => {
+      // 第一次點在沒有線的地方，第二次點在線上
+      if (k === 3) engineTap(eng, f, 60 / sc.W, 420 / sc.H);
+      if (k === 6) engineTap(eng, f, sc.lineXAt(480) / sc.W, 480 / sc.H);
+      for (const e of engineStep(eng, f)) if (e.type === 'line') lines.push(e);
+    });
+    const miss = lines[0];
+    expect(miss.found).toBe(false);
+    expect(miss.diag).toMatchObject({ taps: 1, width: 0 });
+    expect(miss.diag!.tapX).toBeCloseTo(60 / sc.W, 5);
+    expect(miss.diag!.contrast).toBeLessThan(14);
+    const hit = lines[lines.length - 1];
+    expect(hit.found).toBe(true);
+    expect(hit.diag!.taps).toBe(2);
+    expect(hit.diag!.contrast).toBeGreaterThan(100);
+    expect(Math.abs(hit.diag!.width - 13)).toBeLessThanOrEqual(2);
+  });
 });

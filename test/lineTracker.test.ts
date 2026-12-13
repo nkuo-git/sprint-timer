@@ -93,4 +93,36 @@ describe('終點線辨識與追蹤', () => {
     const f = sc.frames[0];
     expect(detectLine(f.luma, f.stride, f.width, f.height, sc.lineXAt(430), 430)).toBeNull();
   });
+
+  // 實測（2026-12-13）：拿白色細繩當終點線，上半段是彎的
+  it('線的一頭是彎的：只取直的那一段，尺度照線寬選，追蹤時不會一直以為被擋住', () => {
+    const W = 360;
+    const H = 640;
+    const luma = new Uint8Array(W * H);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    // y ≥ 300 是直的（x = 180），往上越來越偏（每列 0.12px）
+    const cx = (y: number) => (y >= 300 ? 180 : 180 - (300 - y) * 0.12);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        let v = 95 + (rnd() - 0.5) * 10;
+        if (Math.abs(x - cx(y)) <= 3) v = 235;
+        // 線旁邊 30px 有一塊亮的東西（反光）：大尺度會被它影響
+        if (y > 380 && y < 470 && x > 208 && x < 230) v = 225;
+        luma[y * W + x] = v;
+      }
+    }
+    for (const tapY of [200, 350, 520]) {
+      const st = detectLine(luma, W, W, H, cx(tapY) + 4, tapY)!;
+      expect(st).not.toBeNull();
+      expect(st.h).toBeLessThanOrEqual(8);
+      // 直的那一段（300 以下）才算線
+      expect(st.yTop).toBeGreaterThan(270);
+      expect(st.yBot).toBeGreaterThan(600);
+      expect(Math.abs(lineX(st, 500) - 180)).toBeLessThan(1);
+      for (let k = 0; k < 5; k++) trackLine(st, luma, W, W, H, 1 / 60);
+      expect(st.locked).toBe(true);
+      expect(st.inliers).toBeGreaterThanOrEqual(25);
+    }
+  });
 });

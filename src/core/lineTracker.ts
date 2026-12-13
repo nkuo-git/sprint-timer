@@ -54,6 +54,8 @@ export interface LineState {
 
 export const TRACK_ROWS = 28;
 
+/** 點擊處的亮條至少要比兩側亮這麼多（0–255）才當成線 */
+export const MIN_CONTRAST = 14;
 /** 超過這個尺度就算寬線：邊緣比較不整齊，擬合的容許誤差跟著放寬 */
 const WIDE_H = 24;
 /** 這個尺度以上（線寬約 8px 以上）量得出實際線寬，用它判斷線有沒有被蓋住一截（見 rowPeak） */
@@ -201,6 +203,7 @@ function extendLine(luma: Uint8Array, stride: number, W: number, H: number, y: n
   xs[n] = x00;
   n++;
   const missLimit = 6;
+  let nUp = 0;
   for (let dir = -1; dir <= 1; dir += 2) {
     let lastX = x00;
     let lastY = y;
@@ -229,16 +232,66 @@ function extendLine(luma: Uint8Array, stride: number, W: number, H: number, y: n
         miss++;
       }
     }
+    if (dir === -1) nUp = n - 1;
   }
   if (n < 8) return null;
-  const fit = fitLine(ys, xs, n, y, keep, fitTol(h, 2.5), NaN);
+  const tol = fitTol(h, 2.5);
+  let fit = fitLine(ys, xs, n, y, keep, tol, NaN);
   if (!fit || fit[2] < 8) return null;
-  let yTop = 1e9;
-  let yBot = -1e9;
-  for (let i = 0; i < n; i++) {
-    if (!keep[i]) continue;
-    if (ys[i] < yTop) yTop = ys[i];
-    if (ys[i] > yBot) yBot = ys[i];
+  // 線的範圍 = 對得上直線的點「連續最長的一段」。不是從最上面的點到最下面的點：
+  // 繩子彎掉的那一截、線的盡頭接到的別的東西，偶爾也有幾個點剛好落在直線上，
+  // 把它們算進範圍的話，之後追蹤時那一截永遠對不上，畫面會一直以為線被擋住。
+  // 找到那一段之後只用它重新擬合（彎的那一截會把直線拉歪），再重找一次，直到範圍不再變
+  const gapMax = (missLimit + 1) * rs;
+  const ys2 = new Float64Array(n);
+  const xs2 = new Float64Array(n);
+  const keep2 = new Uint8Array(n);
+  let yTop = 0;
+  let yBot = -1;
+  let bestCnt = 0;
+  for (let iter = 0; iter < 4; iter++) {
+    let top = 0;
+    let bot = -1;
+    let best = 0;
+    let runTop = 0;
+    let runCnt = 0;
+    let prevY = -1e9;
+    // 依 y 由小到大走：往上延伸的點（倒著走）→ 點擊那一列 → 往下延伸的點
+    for (let k = 0; k < n; k++) {
+      const i = k < nUp ? nUp - k : k === nUp ? 0 : k;
+      if (!keep[i]) continue;
+      if (ys[i] - prevY > gapMax) {
+        runTop = ys[i];
+        runCnt = 0;
+      }
+      runCnt++;
+      prevY = ys[i];
+      if (runCnt > best) {
+        best = runCnt;
+        top = runTop;
+        bot = ys[i];
+      }
+    }
+    if (best < 8) return null;
+    const same = top === yTop && bot === yBot;
+    yTop = top;
+    yBot = bot;
+    bestCnt = best;
+    if (same) break;
+    let m = 0;
+    for (let i = 0; i < n; i++) {
+      if (!keep[i] || ys[i] < top || ys[i] > bot) continue;
+      ys2[m] = ys[i];
+      xs2[m] = xs[i];
+      m++;
+    }
+    const f2 = fitLine(ys2, xs2, m, y, keep2, tol, NaN);
+    if (!f2) break;
+    fit = f2;
+    for (let i = 0; i < n; i++) {
+      const res = xs[i] - (f2[0] + f2[1] * (ys[i] - y));
+      keep[i] = res <= tol && res >= -tol ? 1 : 0;
+    }
   }
   if (yBot - yTop < H * 0.04) return null;
   ws.sort((p, q) => p - q);
@@ -254,7 +307,7 @@ function extendLine(luma: Uint8Array, stride: number, W: number, H: number, y: n
     level: level / levelN,
     locked: true,
     lostFrames: 0,
-    inliers: fit[2],
+    inliers: bestCnt,
     vx: 0,
     jump: 0,
     sy: new Float64Array(TRACK_ROWS),
@@ -268,8 +321,9 @@ function extendLine(luma: Uint8Array, stride: number, W: number, H: number, y: n
 
 /**
  * 使用者點擊 (tapX, tapY)（影格像素座標）後辨識終點線。找不到回傳 null。
+ * dbg（選填）：dbg[0] 會填入點擊處附近最強的亮條對比。
  */
-export function detectLine(luma: Uint8Array, stride: number, W: number, H: number, tapX: number, tapY: number): LineState | null {
+export function detectLine(luma: Uint8Array, stride: number, W: number, H: number, tapX: number, tapY: number, dbg?: number[]): LineState | null {
   'worklet';
   const R = Math.max(24, Math.round(W * 0.08));
   let y = Math.round(tapY);
@@ -279,7 +333,7 @@ export function detectLine(luma: Uint8Array, stride: number, W: number, H: numbe
   // 1. 每個尺度在點擊處附近找最強的亮條。
   //    線寬最多約 2 × 尺度：24 以下是一般跑道線（5 公分寬、2–3 公尺外拍），更大的給「畫面上看起來很寬的線」用
   //   （離線很近，或拿毛巾、寬膠帶代替終點線），上限是畫面寬度的 9%。
-  const SCALES = [2, 3, 4, 6, 8, 12, 16, 24, 32, 40, 48, 64];
+  const SCALES = [2, 3, 4, 6, 8, 12, 16, 24, 32, 40, 48, 64, 80, 96, 128, 160, 192];
   const hMax = Math.max(WIDE_H, W * 0.09);
   const resp: number[] = [];
   const pos: number[] = [];
@@ -306,7 +360,9 @@ export function detectLine(luma: Uint8Array, stride: number, W: number, H: numbe
     pos.push(bx);
     if (bestRaw > maxResp) maxResp = bestRaw;
   }
-  if (maxResp < 14) return null; // 點擊處附近沒有夠明顯的白線
+  // 診斷用：點擊處附近最強的亮條對比（畫面上會顯示，找不到線時才看得出差多少）
+  if (dbg) dbg[0] = maxResp;
+  if (maxResp < MIN_CONTRAST) return null; // 點擊處附近沒有夠明顯的白線
 
   // 2. 強度夠（達最大值 85%）的尺度都沿線延伸看看，取「跟得最遠」的；差不多遠就取最小的尺度（定位最準）。
   //    只看點擊那一列會選錯：寬布條上的皺摺、線的反光邊緣在小尺度也是「細亮條」，但延伸不了多遠。
@@ -316,6 +372,9 @@ export function detectLine(luma: Uint8Array, stride: number, W: number, H: numbe
     if (resp[s] < 0.85 * maxResp) continue;
     const l = extendLine(luma, stride, W, H, y, SCALES[s], pos[s], resp[s]);
     if (!l) continue;
+    // 尺度比線寬大太多的不要：大尺度比較寬鬆，彎彎的細繩子它反而「跟得最遠」，
+    // 但之後量線寬、判斷有沒有被擋住時，會把線旁邊幾十 px 內的亮東西（跑者的衣服、別的標線）也算進來
+    if (l.w > 0 && SCALES[s] > Math.max(WIDTH_H, l.w * 1.5 + 4)) continue;
     const span = l.yBot - l.yTop;
     if (span > pickSpan * 1.1) {
       pick = l;

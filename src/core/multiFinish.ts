@@ -144,6 +144,12 @@ export type FinishEvent =
       scanTop: number;
       /** 這一格終點線看得到的比例（0–1）。鎖定後明顯小於 1 = 線上有人或東西擋住 */
       visible: number;
+      /**
+       * 診斷用（畫面上顯示一行小字，使用者截圖回報時看得出程式實際看到什麼）：
+       * 最近一次點擊的位置（0–1 影格座標）、點擊處亮條的對比（0–255，低於 MIN_CONTRAST 就找不到線）、
+       * 鎖定的線寬（影格 px，量不出來為 0）、點擊次數
+       */
+      diag?: { tapX: number; tapY: number; contrast: number; width: number; taps: number };
     }
   | { type: 'armed'; t: number }
   /** 待命中終點線有一段時間完全找不到（跑出畫面或整條被擋住）。from、to 為本機時鐘（秒） */
@@ -206,6 +212,11 @@ export interface EngineState {
   /** 上下位移（px），相對於點擊當下 */
   dy: number;
   lineHalfCols: number;
+  /** 診斷用：最近一次點擊的位置（0–1）、點擊處亮條對比、點擊次數 */
+  tapX: number;
+  tapY: number;
+  tapContrast: number;
+  taps: number;
   // 直向輪廓（上下對齊用）
   profN: number;
   profRef: Float32Array;
@@ -294,6 +305,10 @@ export function createEngine(cfg: Partial<MultiConfig> = {}): EngineState {
     yBot0: 0,
     dy: 0,
     lineHalfCols: 1,
+    tapX: 0,
+    tapY: 0,
+    tapContrast: 0,
+    taps: 0,
     profN: 0,
     profRef: new Float32Array(0),
     profOff: 0,
@@ -342,7 +357,8 @@ export function createEngine(cfg: Partial<MultiConfig> = {}): EngineState {
 function lineEvent(eng: EngineState, found: boolean): FinishEvent {
   'worklet';
   const l = eng.line;
-  if (!l) return { type: 'line', found: false, locked: false, xTop: 0, yTop: 0, xBot: 0, yBot: 0, tiltDeg: 0, scanTop: 0, visible: 0 };
+  const diag = { tapX: eng.tapX, tapY: eng.tapY, contrast: eng.tapContrast, width: l ? l.w : 0, taps: eng.taps };
+  if (!l) return { type: 'line', found: false, locked: false, xTop: 0, yTop: 0, xBot: 0, yBot: 0, tiltDeg: 0, scanTop: 0, visible: 0, diag };
   return {
     type: 'line',
     found,
@@ -354,6 +370,7 @@ function lineEvent(eng: EngineState, found: boolean): FinishEvent {
     tiltDeg: lineTiltDeg(l),
     scanTop: Math.max(0, eng.yA + eng.dy) / eng.H,
     visible: l.lostFrames > 0 ? 0 : Math.min(1, l.inliers / TRACK_ROWS),
+    diag,
   };
 }
 
@@ -391,52 +408,6 @@ function sampleProfile(eng: EngineState, luma: Uint8Array, stride: number, dyInt
     out[i] = xa >= 0 && xa < W ? luma[y * stride + xa] : -1;
     out[P + i] = xb >= 0 && xb < W ? luma[y * stride + xb] : -1;
   }
-}
-
-/** 設定 patch 幾何（點擊辨識到線之後） */
-function setupGeometry(eng: EngineState, luma: Uint8Array, stride: number): void {
-  'worklet';
-  const l = eng.line!;
-  const c = eng.cfg;
-  // 取樣寬度依影格率決定（見 MultiConfig.maxCols）
-  const dt = eng.dt === eng.dt ? eng.dt : 1 / 30;
-  const minHalf = ((c.cols - 1) / 2) * c.colStep;
-  let half = eng.W * 0.35 * dt * 30;
-  if (half > eng.W * 0.35) half = eng.W * 0.35;
-  if (half < minHalf) half = minHalf;
-  const maxSide = (c.maxCols - 1) / 2;
-  const step = Math.max(c.colStep, Math.ceil(half / maxSide));
-  const side = Math.min(maxSide, Math.ceil(half / step));
-  const M = 2 * side + 1;
-  eng.step = step;
-  eng.mid = side;
-  if (M !== eng.M) {
-    const N = eng.N;
-    eng.M = M;
-    eng.mn = new Float32Array(N * M);
-    eng.mx = new Float32Array(N * M);
-    eng.cur = new Float32Array(N * M);
-    eng.fg = new Uint8Array(N * M);
-    eng.fgSince = new Float64Array(N * M);
-  }
-  const span = l.yBot - l.yTop;
-  const top = Math.max(0, l.yTop - span * eng.cfg.aboveFactor);
-  const bot = Math.min(eng.H - 2, l.yBot + span * 0.04);
-  eng.yA = top;
-  eng.pitch = (bot - top) / (eng.N - 1);
-  eng.yTop0 = l.yTop;
-  eng.yBot0 = l.yBot;
-  eng.dy = 0;
-  // 線本身佔的欄數（單側）。量得到線寬就用線寬（多留 2px）：這個範圍的邊界如果剛好落在線的邊緣上，
-  // 手一晃邊緣那一欄就忽亮忽暗，會被當成「線兩側都有東西」而提早觸發
-  const halfW = l.w > 0 ? l.w * 0.5 + 2 : l.h * 0.5 + 1;
-  eng.lineHalfCols = Math.max(1, Math.ceil(halfW / step));
-  eng.profN = Math.max(8, Math.floor(bot - top));
-  // 兩條輪廓要離得夠開：慢慢通過的近道跑者很寬，離線太近的話兩條會同時被他擋住，上下對位就會亂掉
-  eng.profOff = Math.max(side * step, Math.round(eng.W * 0.3));
-  eng.profRef = new Float32Array(eng.profN * 2);
-  sampleProfile(eng, luma, stride, 0, 0, eng.profRef);
-  setupHorizontal(eng, luma, stride);
 }
 
 /**
@@ -616,6 +587,56 @@ function setupHorizontal(eng: EngineState, luma: Uint8Array, stride: number): vo
   eng.hN = 2 * half + 1;
   eng.hRef = new Float32Array(eng.hN * 2);
   sampleRows(eng, luma, stride, 0, 0, eng.hRef);
+}
+
+// 注意順序：worklets 的 Babel plugin 會把每個 'worklet' 函式改寫成 const，並在「定義當下」抓住它用到的其他函式。
+// 所以被呼叫的函式一定要寫在呼叫它的函式「前面」：寫在後面的話，打包後抓到的是 undefined，
+// 在手機的相機執行緒上一呼叫就中斷（Node 測試沒有經過這個 plugin，函式宣告會提升，測不出來）。
+// setupGeometry 用到 setupHorizontal，所以放在它後面。test/workletBuild.test.ts 會檢查這件事。
+/** 設定 patch 幾何（點擊辨識到線之後） */
+function setupGeometry(eng: EngineState, luma: Uint8Array, stride: number): void {
+  'worklet';
+  const l = eng.line!;
+  const c = eng.cfg;
+  // 取樣寬度依影格率決定（見 MultiConfig.maxCols）
+  const dt = eng.dt === eng.dt ? eng.dt : 1 / 30;
+  const minHalf = ((c.cols - 1) / 2) * c.colStep;
+  let half = eng.W * 0.35 * dt * 30;
+  if (half > eng.W * 0.35) half = eng.W * 0.35;
+  if (half < minHalf) half = minHalf;
+  const maxSide = (c.maxCols - 1) / 2;
+  const step = Math.max(c.colStep, Math.ceil(half / maxSide));
+  const side = Math.min(maxSide, Math.ceil(half / step));
+  const M = 2 * side + 1;
+  eng.step = step;
+  eng.mid = side;
+  if (M !== eng.M) {
+    const N = eng.N;
+    eng.M = M;
+    eng.mn = new Float32Array(N * M);
+    eng.mx = new Float32Array(N * M);
+    eng.cur = new Float32Array(N * M);
+    eng.fg = new Uint8Array(N * M);
+    eng.fgSince = new Float64Array(N * M);
+  }
+  const span = l.yBot - l.yTop;
+  const top = Math.max(0, l.yTop - span * eng.cfg.aboveFactor);
+  const bot = Math.min(eng.H - 2, l.yBot + span * 0.04);
+  eng.yA = top;
+  eng.pitch = (bot - top) / (eng.N - 1);
+  eng.yTop0 = l.yTop;
+  eng.yBot0 = l.yBot;
+  eng.dy = 0;
+  // 線本身佔的欄數（單側）。量得到線寬就用線寬（多留 2px）：這個範圍的邊界如果剛好落在線的邊緣上，
+  // 手一晃邊緣那一欄就忽亮忽暗，會被當成「線兩側都有東西」而提早觸發
+  const halfW = l.w > 0 ? l.w * 0.5 + 2 : l.h * 0.5 + 1;
+  eng.lineHalfCols = Math.max(1, Math.ceil(halfW / step));
+  eng.profN = Math.max(8, Math.floor(bot - top));
+  // 兩條輪廓要離得夠開：慢慢通過的近道跑者很寬，離線太近的話兩條會同時被他擋住，上下對位就會亂掉
+  eng.profOff = Math.max(side * step, Math.round(eng.W * 0.3));
+  eng.profRef = new Float32Array(eng.profN * 2);
+  sampleProfile(eng, luma, stride, 0, 0, eng.profRef);
+  setupHorizontal(eng, luma, stride);
 }
 
 /** 估計背景相對於點擊當下的左右位移（eng.dxH）。eng.hOk：這一格有沒有量到 */
@@ -941,7 +962,12 @@ export function engineTap(eng: EngineState, f: LumaFrame, nx: number, ny: number
   'worklet';
   eng.W = f.width;
   eng.H = f.height;
-  const l = detectLine(f.luma, f.stride, f.width, f.height, nx * f.width, ny * f.height);
+  const dbg = [0];
+  const l = detectLine(f.luma, f.stride, f.width, f.height, nx * f.width, ny * f.height, dbg);
+  eng.tapX = nx;
+  eng.tapY = ny;
+  eng.tapContrast = dbg[0];
+  eng.taps++;
   if (!l) {
     eng.line = null;
     eng.phase = 'idle';

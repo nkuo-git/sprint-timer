@@ -142,3 +142,40 @@ export class ShakeMeter {
     return sorted[sorted.length >> 1] > this.threshold;
   }
 }
+
+/** 引擎 'line' 事件裡的診斷資料（見 FinishEvent） */
+export interface LineDiag {
+  tapX: number;
+  tapY: number;
+  contrast: number;
+  width: number;
+  taps: number;
+}
+
+/**
+ * 點選終點線畫面最下面那一行診斷小字（設計稿 40）。
+ * 使用者回報「鎖不到」時通常只有一張截圖，這一行讓人看得出程式實際看到什麼：
+ * 影格大小、有沒有收到點擊、點在哪、那裡的亮線對比夠不夠、鎖定的線寬與看得到的比例；
+ * 相機執行緒上的辨識程式出錯時顯示錯誤訊息。
+ * @param minContrast 亮線對比的門檻（lineTracker 的 MIN_CONTRAST）
+ * @param sentTaps 畫面送出的點擊次數（和 diag.taps 對不上 = 點擊送出去了但辨識程式沒有回應）
+ * @param error 辨識程式丟出的例外訊息
+ */
+export function aimDiagText(frameW: number, frameH: number, line: LineInfo | null, diag: LineDiag | null, minContrast: number, sentTaps = 0, error = ''): string {
+  const parts = [`影格 ${frameW}×${frameH}`];
+  const got = diag ? diag.taps : 0;
+  if (error) {
+    parts.push(`辨識程式出錯：${error}`);
+  } else if (sentTaps > got) {
+    parts.push(`點了 ${sentTaps} 次，辨識程式只回應 ${got} 次`);
+  } else if (!diag || got === 0) {
+    parts.push('還沒收到點擊');
+  } else if (!line) {
+    parts.push(`點在 (${Math.round(diag.tapX * 100)}%, ${Math.round(diag.tapY * 100)}%)`);
+    parts.push(diag.contrast < minContrast ? `亮線對比 ${Math.round(diag.contrast)}，要 ${minContrast} 以上` : `亮線對比 ${Math.round(diag.contrast)}，但沿著它找不到夠長的直線`);
+  } else {
+    parts.push(diag.width > 0 ? `線寬 ${Math.round(diag.width)}px` : '細線');
+    parts.push(`看得到 ${Math.round(line.visible * 100)}%`);
+  }
+  return '診斷：' + parts.join(' · ');
+}
