@@ -19,7 +19,7 @@
  *  - 這個時間是自動建議值；介面上可以在終點攝影條上手動調整或補上被擋住的跑者。
  */
 import type { LumaFrame } from './finishLine';
-import { detectLine, lineTiltDeg, lineX, trackLine, type LineState } from './lineTracker';
+import { detectLine, lineTiltDeg, lineX, trackLine, TRACK_ROWS, type LineState } from './lineTracker';
 
 export interface MultiConfig {
   /** 沿線取樣點數 */
@@ -142,8 +142,19 @@ export type FinishEvent =
       tiltDeg: number;
       /** 取樣範圍的上緣（0–1） */
       scanTop: number;
+      /** 這一格終點線看得到的比例（0–1）。鎖定後明顯小於 1 = 線上有人或東西擋住 */
+      visible: number;
     }
   | { type: 'armed'; t: number }
+  /** 待命中終點線有一段時間完全找不到（跑出畫面或整條被擋住）。from、to 為本機時鐘（秒） */
+  | { type: 'lineLost'; from: number; to: number }
+  /**
+   * 線上有東西通過但沒有算成跑者：
+   *  - stayed：停在線上超過 maxBlobSec（站在線上的人、放在線上的東西）
+   *  - appeared：不是從旁邊移動過來的（光線變化、影子）
+   * t = 開始出現在線上的時間，sec = 持續多久
+   */
+  | { type: 'rejected'; t: number; reason: 'stayed' | 'appeared'; sec: number }
   | { type: 'direction'; direction: 1 | -1 }
   | {
       type: 'runner';
@@ -170,6 +181,9 @@ export type FinishEvent =
       d: number[];
       rows: number;
     };
+
+/** 終點線完全找不到超過這麼久才回報 lineLost（秒） */
+const LOST_REPORT_SEC = 0.3;
 
 export type EnginePhase = 'idle' | 'aim' | 'learning' | 'armed';
 
@@ -242,6 +256,8 @@ export interface EngineState {
   relearnStart: number;
   /** 取樣範圍幾乎全是前景是從什麼時候開始的（NaN = 目前不是） */
   floodSince: number;
+  /** 待命中終點線從什麼時候開始完全找不到（NaN = 目前找得到） */
+  lostFrom: number;
   /** 最近一位跑者的方向（0 = 還不知道） */
   dir: 0 | 1 | -1;
   blobs: Blob[];
@@ -312,6 +328,7 @@ export function createEngine(cfg: Partial<MultiConfig> = {}): EngineState {
     learnCount: 0,
     relearnStart: NaN,
     floodSince: NaN,
+    lostFrom: NaN,
     dir: c.direction,
     blobs: [],
     nextId: 1,
@@ -325,7 +342,7 @@ export function createEngine(cfg: Partial<MultiConfig> = {}): EngineState {
 function lineEvent(eng: EngineState, found: boolean): FinishEvent {
   'worklet';
   const l = eng.line;
-  if (!l) return { type: 'line', found: false, locked: false, xTop: 0, yTop: 0, xBot: 0, yBot: 0, tiltDeg: 0, scanTop: 0 };
+  if (!l) return { type: 'line', found: false, locked: false, xTop: 0, yTop: 0, xBot: 0, yBot: 0, tiltDeg: 0, scanTop: 0, visible: 0 };
   return {
     type: 'line',
     found,
@@ -336,6 +353,7 @@ function lineEvent(eng: EngineState, found: boolean): FinishEvent {
     yBot: l.yBot / eng.H,
     tiltDeg: lineTiltDeg(l),
     scanTop: Math.max(0, eng.yA + eng.dy) / eng.H,
+    visible: l.lostFrames > 0 ? 0 : Math.min(1, l.inliers / TRACK_ROWS),
   };
 }
 
@@ -791,7 +809,10 @@ function finalizeBlob(eng: EngineState, b: Blob): void {
   const hgt = b.hi - b.lo + 1;
   const minRows = Math.max(4, Math.round(N * eng.cfg.minBlobFrac));
   if (hgt < minRows || b.mass < minRows * 1.5) return;
-  if (b.lastT - b.startT > eng.cfg.maxBlobSec) return;
+  if (b.lastT - b.startT > eng.cfg.maxBlobSec) {
+    eng.out.push({ type: 'rejected', t: b.startT, reason: 'stayed', sec: b.lastT - b.startT });
+    return;
+  }
   // 方向：哪一邊有比較多列是「前一格在線的旁邊、這一格到線上」
   let nPost = 0;
   let nPreR = 0;
@@ -806,7 +827,10 @@ function finalizeBlob(eng: EngineState, b: Blob): void {
   const d = want === 1 ? 0 : want === -1 ? 1 : nPreR >= nPreL ? 0 : 1;
   // 跑者是從旁邊移動到線上的。線上的前景如果是憑空出現（光線、曝光變化），那不是跑者
   const nPre = d === 0 ? nPreR : nPreL;
-  if (nPre < 2 || nPre < nPost * eng.cfg.minApproachFrac) return;
+  if (nPre < 2 || nPre < nPost * eng.cfg.minApproachFrac) {
+    eng.out.push({ type: 'rejected', t: b.startT, reason: 'appeared', sec: b.lastT - b.startT });
+    return;
+  }
   const dirSign: 1 | -1 = d === 0 ? 1 : -1;
   if (eng.dir !== dirSign) {
     eng.dir = dirSign;
@@ -942,6 +966,7 @@ export function engineArm(eng: EngineState): boolean {
   eng.bright = 0;
   eng.relearnStart = NaN;
   eng.floodSince = NaN;
+  eng.lostFrom = NaN;
   for (let q = 0; q < eng.N * eng.M; q++) eng.fgSince[q] = NaN;
   clearPrev(eng);
   return true;
@@ -954,7 +979,11 @@ export function engineStop(eng: EngineState): void {
     for (let i = 0; i < eng.blobs.length; i++) finalizeBlob(eng, eng.blobs[i]);
     eng.blobs = [];
     flushStrip(eng);
+    if (eng.lostFrom === eng.lostFrom && eng.prevT - eng.lostFrom >= LOST_REPORT_SEC) {
+      eng.out.push({ type: 'lineLost', from: eng.lostFrom, to: eng.prevT });
+    }
   }
+  eng.lostFrom = NaN;
   if (eng.line) eng.phase = 'aim';
 }
 
@@ -1006,6 +1035,13 @@ export function engineStep(eng: EngineState, f: LumaFrame): FinishEvent[] {
   if (t - eng.lastTel >= 0.1 || t < eng.lastTel || l.locked !== wasLocked) {
     eng.lastTel = t;
     out.push(lineEvent(eng, true));
+  }
+  // 待命中整條線找不到的時段（跑者短暫擋住整條線很正常，夠久才回報）
+  if (eng.phase === 'armed' && l.lostFrames > 0) {
+    if (eng.lostFrom !== eng.lostFrom) eng.lostFrom = t;
+  } else if (eng.lostFrom === eng.lostFrom) {
+    if (eng.phase === 'armed' && t - eng.lostFrom >= LOST_REPORT_SEC) out.push({ type: 'lineLost', from: eng.lostFrom, to: t });
+    eng.lostFrom = NaN;
   }
   if (eng.phase === 'aim') {
     eng.prevT = t;

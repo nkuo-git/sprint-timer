@@ -20,6 +20,17 @@ export interface RunnerMark {
   name?: string;
 }
 
+/** 一趟的偵測狀況：沒抓到人時用來說明可能的原因 */
+export interface RunDiagnostics {
+  /** 起跑後終點線完全找不到的總秒數（跑出畫面或整條被擋住） */
+  lineLostSec: number;
+  /** 起跑後在線上停太久、沒算成跑者的次數，以及最久停了幾秒 */
+  stayed: number;
+  stayedMaxSec: number;
+  /** 起跑後線上憑空出現變化（光線、影子）、沒算成跑者的次數 */
+  appeared: number;
+}
+
 export interface RunnerResult {
   id: number;
   place: number;
@@ -42,12 +53,16 @@ export class FinishSession {
   marks: RunnerMark[] = [];
   readonly strip = new StripRecorder();
   private manualId = 100000;
+  private lost: Array<{ from: number; to: number }> = [];
+  private rejected: Array<{ t: number; reason: 'stayed' | 'appeared'; sec: number }> = [];
 
   /** 開始新的一趟（保留終點線鎖定） */
   reset() {
     this.marks = [];
     this.strip.reset();
     this.direction = 0;
+    this.lost = [];
+    this.rejected = [];
   }
 
   /** 把 MultiFinishCamera 的 onEvent 接到這裡。回傳 true 表示畫面需要更新 */
@@ -67,6 +82,12 @@ export class FinishSession {
       case 'strip':
         this.strip.append(e);
         return true;
+      case 'lineLost':
+        this.lost.push({ from: e.from, to: e.to });
+        return false;
+      case 'rejected':
+        this.rejected.push({ t: e.t, reason: e.reason, sec: e.sec });
+        return false;
       case 'runner':
         this.marks.push({
           id: e.id,
@@ -125,6 +146,21 @@ export class FinishSession {
     return this.marks
       .filter((m) => m.t > startAt)
       .map((m, i) => ({ id: m.id, place: i + 1, name: m.name, time: m.t - startAt, official: officialTime(m.t - startAt), auto: m.auto }));
+  }
+
+  /** 這一趟起跑之後的偵測狀況（只算 startAt 之後的部分） */
+  diagnostics(startAt: number): RunDiagnostics {
+    let lineLostSec = 0;
+    for (const l of this.lost) if (l.to > startAt) lineLostSec += l.to - Math.max(l.from, startAt);
+    const d: RunDiagnostics = { lineLostSec, stayed: 0, stayedMaxSec: 0, appeared: 0 };
+    for (const r of this.rejected) {
+      if (r.t + r.sec <= startAt) continue;
+      if (r.reason === 'stayed') {
+        d.stayed++;
+        if (r.sec > d.stayedMaxSec) d.stayedMaxSec = r.sec;
+      } else d.appeared++;
+    }
+    return d;
   }
 }
 
