@@ -5,6 +5,7 @@ import { LanInfo } from '../../modules/lan-info';
 import { PrecisionClock } from '../../modules/precision-clock';
 import { isLanIface } from '../core/discovery';
 import { MotionOnsetDetector, defaultMotionConfig } from '../core/reaction';
+import { ShakeMeter } from '../finish/guide';
 import { defaultStartSequence, planStart } from '../core/startSequence';
 import { StartCamera } from '../camera/StartCamera';
 import { Link } from '../net/link';
@@ -36,6 +37,9 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
   const [reaction, setReaction] = useState<number | null>(null);
   const [result, setResult] = useState<{ raw: number } | null>(null);
   const [gunInfo, setGunInfo] = useState('');
+  // 待命時相機畫面一直在動 = 手機沒放穩，這樣量不到反應時間（設計稿 42）
+  const shake = useRef(new ShakeMeter());
+  const [shaky, setShaky] = useState(false);
 
   useEffect(() => {
     // 手動連線備用的 IP。每幾秒重問一次：進畫面之後才連上 Wi-Fi 或打開熱點也會更新
@@ -69,6 +73,8 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
 
   const onEnergy = (t: number, e: number) => {
     const r = race.current;
+    // 沒有在跑口令（還沒開始，或已鳴槍超過兩秒）時，順便看手機有沒有放穩
+    if (!r || (r.gun !== undefined && t > r.gun + 2)) setShaky(shake.current.push(t, e));
     if (!r) return;
     // 預備後 0.6–1.2 秒當作「靜止基準」，之後開始偵測（鳴槍前的動作也會被抓到 = 搶跑）
     if (t < r.watchFrom - 0.6) return;
@@ -93,6 +99,8 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
     const plan = planStart({ ...defaultStartSequence, setToGunMin: setMin, setToGunMax: Math.max(setMin, setMax) });
     const t0 = now();
     motion.current.reset();
+    shake.current.reset();
+    setShaky(false);
     reported.current = false;
     setReaction(null);
     setResult(null);
@@ -178,7 +186,45 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
           </View>
         )}
 
-        {falseStart ? (
+        {useCam ? (
+          // 設計稿 42：直式大畫面，看到的範圍就是偵測的範圍；口令狀態疊在預覽下緣
+          <View style={styles.preview}>
+            <StartCamera onEnergy={onEnergy} />
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              <View style={[styles.frame, { borderColor: shaky ? C.warn : C.text }]} />
+              <View style={styles.previewTop}>
+                <View style={[s.chip, styles.overlayChip]}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: shaky ? C.warn : C.infoText }} />
+                  <Text style={{ color: shaky ? C.warn : C.infoText, fontSize: 13, fontWeight: '700' }}>{shaky ? '手機在晃' : '畫面穩定'}</Text>
+                </View>
+                <View style={[s.chip, styles.overlayChip]}>
+                  <Text style={{ color: C.text, fontSize: 13 }}>起跑線上的跑者放進框裡</Text>
+                </View>
+              </View>
+              {falseStart ? (
+                <View style={[styles.previewPanel, { backgroundColor: 'rgba(58,18,24,0.94)' }]}>
+                  <View style={{ gap: 2, flex: 1 }}>
+                    <Text style={{ color: '#FFC2CA', fontSize: 13 }}>低於 0.100 秒判定搶跑，這趟不計</Text>
+                    <Text style={{ color: C.badText, fontSize: 36, fontWeight: '900', lineHeight: 44 }}>搶跑</Text>
+                  </View>
+                  <Text style={[NUM, { color: '#FFC2CA', fontSize: 20, fontWeight: '700' }]}>{reaction!.toFixed(3)} s</Text>
+                </View>
+              ) : (
+                <View style={styles.previewPanel}>
+                  <View style={{ gap: 2, flex: 1 }}>
+                    <Text style={{ color: C.soft, fontSize: 13, letterSpacing: 1 }}>{step.label}</Text>
+                    <Text style={{ color: step.color, fontSize: 36, fontWeight: '900', lineHeight: 44 }}>{step.text}</Text>
+                  </View>
+                  <View style={[s.row, { gap: 6 }]}>
+                    {[0, 1, 2].map((i) => (
+                      <View key={i} style={{ width: 32, height: 6, borderRadius: 3, backgroundColor: i <= stepIdx ? C.accent : '#3A414D' }} />
+                    ))}
+                  </View>
+                </View>
+              )}
+            </View>
+          </View>
+        ) : falseStart ? (
           <View style={[styles.panel, { backgroundColor: C.badBg, borderWidth: 2, borderColor: C.bad }]}>
             <Text style={{ color: C.badText, fontSize: 44, fontWeight: '900' }}>搶跑</Text>
             <Text style={[NUM, { color: '#FFC2CA', fontSize: 22 }]}>反應 {reaction!.toFixed(3)} s</Text>
@@ -200,19 +246,25 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
         )}
 
         <View style={[s.row, { gap: 10, alignItems: 'stretch' }]}>
-          <Stat label="反應時間（參考）" value={reaction !== null ? `${reaction.toFixed(3)} s` : '—'} color={falseStart ? C.badText : undefined} />
-          <View style={[s.card, { flex: 1, padding: 12, gap: 4, borderRadius: 14 }]}>
+          <Stat label="反應時間（參考）" value={reaction !== null ? `${reaction.toFixed(3)} s` : '—'} color={falseStart ? C.badText : undefined} small />
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityLabel="起跑偵測相機"
+            accessibilityState={{ checked: useCam }}
+            onPress={() => setUseCam(!useCam)}
+            style={({ pressed }) => [s.card, { flex: 1, minHeight: 60, padding: 12, gap: 4, borderRadius: 14, justifyContent: 'center' }, pressed && { opacity: 0.75 }]}
+          >
             <Text style={{ color: C.dim, fontSize: 12 }}>起跑偵測相機</Text>
-            <Pressable accessibilityRole="switch" accessibilityState={{ checked: useCam }} onPress={() => setUseCam(!useCam)} style={{ minHeight: 30, justifyContent: 'center' }}>
-              <Text style={{ color: useCam ? C.infoText : C.dim, fontSize: 18, fontWeight: '700' }}>{useCam ? '開啟' : '關閉'}</Text>
-            </Pressable>
-          </View>
+            <Text style={{ color: useCam ? C.infoText : C.dim, fontSize: 18, fontWeight: '700' }}>{useCam ? '開啟' : '關閉'}</Text>
+          </Pressable>
         </View>
-        {useCam ? (
-          <View style={{ height: 150, borderRadius: 16, overflow: 'hidden', backgroundColor: '#000' }}>
-            <StartCamera onEnergy={onEnergy} />
-          </View>
-        ) : null}
+        <Text style={{ color: useCam && shaky ? C.warn : C.dim, fontSize: 13, lineHeight: 20 }}>
+          {!useCam
+            ? '相機已關閉，不用對準任何東西。這趟不量反應時間、也不判定搶跑，跑步成績不受影響。'
+            : shaky
+              ? '畫面一直在動，這樣量不到反應時間。把手機靠著東西立好，不要用手拿。'
+              : '只用來量反應時間和抓搶跑，不影響成績。手機立著放穩在跑者側面 2–3 公尺，不需要可以關掉。'}
+        </Text>
 
         {showSettings ? (
           <View style={s.card}>
@@ -225,7 +277,7 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
           </View>
         ) : null}
 
-        <View style={{ flex: 1 }} />
+        {useCam ? null : <View style={{ flex: 1 }} />}
         {busy ? (
           <Btn big kind="danger" title={phase === 'marks' ? '各就位…' : '預備…'} onPress={() => {}} disabled />
         ) : falseStart ? (
@@ -251,4 +303,9 @@ const PHASE_VIEW: Record<Phase, { label: string; text: string; color: string }> 
 
 const styles = StyleSheet.create({
   panel: { minHeight: 260, borderRadius: 24, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
+  preview: { flexGrow: 1, minHeight: 320, borderRadius: 20, overflow: 'hidden', backgroundColor: '#000' },
+  previewTop: { position: 'absolute', left: 12, right: 12, top: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' },
+  overlayChip: { backgroundColor: 'rgba(14,17,22,0.85)', paddingVertical: 5, paddingHorizontal: 11 },
+  frame: { position: 'absolute', left: '11.5%', right: '11.5%', top: 56, bottom: 104, borderWidth: 2, borderStyle: 'dashed', borderRadius: 16 },
+  previewPanel: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(14,17,22,0.88)', paddingTop: 12, paddingBottom: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
 });
