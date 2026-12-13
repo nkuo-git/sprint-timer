@@ -13,7 +13,7 @@ class StartServerTest {
   /** 起點機的時鐘故意和終點差 1000 秒，看終點算不算得出來 */
   private val offset = 1000.0
   private fun finishClock() = System.nanoTime() / 1e9
-  private val server = StartServer(clock = { finishClock() + offset }, port = 0)
+  private val server = StartServer(clock = { finishClock() + offset }, port = 0, name = "Galaxy Watch6")
 
   @AfterTest
   fun tearDown() = server.stop()
@@ -38,6 +38,35 @@ class StartServerTest {
       // 連上之後才送得出去，而且送到終點
       server.sendReliable(Msg.Status("r1", "marks"), times = 3, gapMs = 10)
       f.await(what = "3 status") { f.all<Msg.Status>().takeIf { it.size == 3 } }
+    }
+  }
+
+  /** 終點手機自動搜尋：回 here（帶名字），但這不算連線 */
+  @Test
+  fun answersDiscoverWithoutConnecting() {
+    server.start()
+    var peer: String? = null
+    server.listener = object : StartServer.Listener {
+      override fun onPeer(address: String) {
+        peer = address
+      }
+    }
+    FakeFinish(server.localPort).use { f ->
+      // 和手機 App 送出的格式一樣
+      f.sendRaw("""{"type":"discover","id":7,"v":1}""")
+      val here = f.await(what = "here") { f.all<Msg.Here>().firstOrNull() }
+      assertEquals("start", here.role)
+      assertEquals("watch", here.device)
+      assertEquals("Galaxy Watch6", here.name)
+      assertEquals(7, here.id.jsonPrimitive.double.toInt())
+      assertFalse(server.hasPeer, "被搜尋到不算連線")
+      assertFalse(server.isConnected())
+      assertEquals(null, peer)
+      // 之後點了這支手錶（hello）才連線
+      f.hello()
+      f.await(what = "hello reply") { f.all<Msg.Hello>().firstOrNull() }
+      assertTrue(server.isConnected())
+      assertEquals("Galaxy Watch6", f.all<Msg.Hello>().first().name)
     }
   }
 

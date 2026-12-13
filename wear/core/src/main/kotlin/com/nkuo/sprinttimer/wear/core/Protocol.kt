@@ -20,6 +20,12 @@ import kotlinx.serialization.json.put
 sealed interface Msg {
   data class Hello(val role: String, val name: String) : Msg
 
+  /** 終點 → 區網上的每個位址：「誰是起點裝置？」還沒連線就會收到，不代表對方選了這支手錶。id 原樣帶回 */
+  data class Discover(val id: JsonElement) : Msg
+
+  /** 起點裝置回答 discover：終點手機的清單會用 [name] 列出這一台。device：phone / watch */
+  data class Here(val id: JsonElement, val role: String, val name: String, val device: String) : Msg
+
   /** id、t0 原樣保留 JSON 值，回 pong 時一個位元都不改（終點用回傳的 t0 計算時鐘差） */
   data class Ping(val id: JsonElement, val t0: JsonElement) : Msg
 
@@ -46,6 +52,12 @@ fun encode(m: Msg): String =
   when (m) {
     is Msg.Hello -> buildJsonObject {
       put("type", "hello"); put("role", m.role); put("name", m.name); put("v", 1)
+    }
+    is Msg.Discover -> buildJsonObject {
+      put("type", "discover"); put("id", m.id); put("v", 1)
+    }
+    is Msg.Here -> buildJsonObject {
+      put("type", "here"); put("id", m.id); put("role", m.role); put("name", m.name); put("device", m.device); put("v", 1)
     }
     is Msg.Ping -> buildJsonObject {
       put("type", "ping"); put("id", m.id); put("t0", m.t0)
@@ -86,6 +98,8 @@ fun decode(s: String): Msg? {
   fun num(k: String): Double? = (o[k] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
   return when (str("type")) {
     "hello" -> Msg.Hello(str("role") ?: return null, str("name") ?: "")
+    "discover" -> Msg.Discover(o["id"] ?: JsonPrimitive(0))
+    "here" -> Msg.Here(o["id"] ?: JsonPrimitive(0), str("role") ?: return null, str("name") ?: "", str("device") ?: "phone")
     "ping" -> Msg.Ping(o["id"] ?: return null, o["t0"] ?: return null)
     "pong" -> Msg.Pong(o["id"] ?: return null, o["t0"] ?: return null, num("t1") ?: return null, num("t2") ?: return null)
     "arm" -> Msg.Arm(str("raceId") ?: return null)
