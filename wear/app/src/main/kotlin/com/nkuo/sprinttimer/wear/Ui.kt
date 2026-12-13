@@ -488,7 +488,7 @@ private fun SequenceScreen(race: StartState, now: () -> Double, onCancel: () -> 
         }
         Phase.MARKS -> {
           Txt("ON YOUR MARKS", 22, C.dim, letterSpacingEm = 0.1f)
-          Txt("各就位", 84, C.text, FontWeight.Black, lineHeight = 1.2f, maxLines = 1)
+          Txt("各就各位", 68, C.text, FontWeight.Black, lineHeight = 1.2f, maxLines = 1)
         }
         Phase.SET -> {
           Txt("SET", 22, C.dim, letterSpacingEm = 0.1f)

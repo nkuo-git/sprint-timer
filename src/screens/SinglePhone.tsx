@@ -47,7 +47,7 @@ export function SinglePhone({ onBack }: { onBack(): void }) {
     setStatus('準備中');
     await sleepUntil(now, t0 + plan.marks);
     if (run.current !== mine) return;
-    setStatus('各就位');
+    setStatus('各就各位');
     speak('marks', lang);
     await sleepUntil(now, t0 + plan.set);
     if (run.current !== mine) return;

@@ -1,7 +1,7 @@
 /**
  * 起跑口令和語音播報要用哪個聲音。
  *
- * 中文口令（各就位／預備）用 App 內建的台灣國語錄音，每支手機、手錶聽起來都一樣；
+ * 中文口令（各就各位／預備）用 App 內建的台灣國語錄音，每支手機、手錶聽起來都一樣；
  * 錄音放不出來、或是英文口令、長跑報里程這類臨時組出來的句子，才用手機系統的語音合成。
  */
 
@@ -11,7 +11,7 @@ export type Command = 'marks' | 'set';
 export type CommandClip = 'zh_marks' | 'zh_set';
 
 export const COMMAND_TEXT: Record<CommandLang, Record<Command, string>> = {
-  zh: { marks: '各就位', set: '預備' },
+  zh: { marks: '各就各位', set: '預備' },
   en: { marks: 'On your marks', set: 'Set' },
 };
 

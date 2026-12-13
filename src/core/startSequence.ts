@@ -1,12 +1,12 @@
 /**
- * 起跑口令排程：「各就位 → 預備 → 鳴槍」。
+ * 起跑口令排程：「各就各位 → 預備 → 鳴槍」。
  * 預備到鳴槍的間隔隨機化，避免跑者抓節奏（真實比賽發令員也不會固定）。
  */
 
 export interface StartSequenceConfig {
-  /** 按下開始到「各就位」（秒），給使用者走回起跑線的時間 */
+  /** 按下開始到「各就各位」（秒），給使用者走回起跑線的時間 */
   leadIn: number;
-  /** 「各就位」到「預備」（秒） */
+  /** 「各就各位」到「預備」（秒） */
   marksToSet: number;
   /** 「預備」到鳴槍的隨機區間（秒） */
   setToGunMin: number;
@@ -15,7 +15,7 @@ export interface StartSequenceConfig {
 
 export const defaultStartSequence: StartSequenceConfig = {
   leadIn: 5,
-  marksToSet: 10,
+  marksToSet: 5,
   setToGunMin: 1.6,
   setToGunMax: 2.6,
 };

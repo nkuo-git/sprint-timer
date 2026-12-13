@@ -7,7 +7,7 @@ enum class Phase {
   /** 待命，可以按開始 */
   IDLE,
 
-  /** 按下開始後、喊「各就位」前的倒數 */
+  /** 按下開始後、喊「各就各位」前的倒數 */
   COUNTDOWN,
   MARKS,
   SET,
@@ -59,7 +59,7 @@ data class StartState(
 )
 
 /**
- * 起點機的一趟流程：倒數 → 各就位 → 預備 → 鳴槍 → 等成績。對應手機 App 的 TwoPhoneStart。
+ * 起點機的一趟流程：倒數 → 各就各位 → 預備 → 鳴槍 → 等成績。對應手機 App 的 TwoPhoneStart。
  * 和手機不同的地方：鳴槍時間會一直重送到收到成績為止（手錶 Wi-Fi 在 100 公尺外容易斷，連回來要能補上）。
  */
 class RaceController(

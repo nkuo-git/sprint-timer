@@ -11,7 +11,7 @@ iOS 與 Android 都要支援，並提供兩種模式。
 | 相機 | react-native-vision-camera v5 + worklets | 支援指定 fps（120/240）、逐格在原生執行緒處理、每格有硬體時間戳 |
 | 時鐘 / 槍聲 | 自寫原生模組 `modules/precision-clock`（Swift / Kotlin） | 需要和相機**同一個時基**的時鐘，以及能回報「槍聲實際從喇叭發出時間」的播放 |
 | 兩機通訊 | 區網 UDP（react-native-udp） | 見下方「為什麼不用藍牙」 |
-| 口令 | 內建錄音（台灣國語）＋ expo-speech | 中文「各就位／預備」播 App 內建的錄音（`modules/precision-clock` 的 `playCommand`，手機和手錶同一份），每支裝置聽起來都一樣；英文或錄音放不出來時用系統語音合成。時間不需精準，只有槍聲需要 |
+| 口令 | 內建錄音（台灣國語）＋ expo-speech | 中文「各就各位／預備」播 App 內建的錄音（`modules/precision-clock` 的 `playCommand`，手機和手錶同一份），每支裝置聽起來都一樣；英文或錄音放不出來時用系統語音合成。時間不需精準，只有槍聲需要 |
 
 ## 時間基準（最關鍵的設計）
 所有時間都用同一個單調時鐘（秒，float64）：
@@ -23,7 +23,7 @@ iOS 與 Android 都要支援，並提供兩種模式。
 ## 雙手機模式（最準）
 ```
 起跑手機 A（時鐘 server）                 終點手機 B（client）
-  ├ 語音：各就位 → 預備                     ├ 每 8 秒 NTP 式同步（40 次 ping，取 rtt 最小 20% 的中位數）
+  ├ 語音：各就各位 → 預備                     ├ 每 8 秒 NTP 式同步（40 次 ping，取 rtt 最小 20% 的中位數）
   ├ 原生排程鳴槍 → 回報實際發聲時間 tGun ──► ├ 收到 tGun（A 時鐘）→ 換算成 B 時鐘
   ├ （選用）相機偵測起動 → 反應時間/搶跑 ──► ├ 240fps 相機偵測軀幹衝線 → tCross（B 時鐘）
   └ 顯示成績                    ◄───────── └ 成績 = tCross − tGun(B)
@@ -156,7 +156,7 @@ Wear OS 手錶可以取代雙手機模式的「起跑手機 A」：喊口令、�
 wear/core/   純 Kotlin，有單元測試
   Protocol.kt        和 src/core/protocol.ts 相同的 UDP JSON 訊息
   StartServer.kt     UDP：回 pong（時鐘 server）、記住終點位址、重送
-  RaceController.kt  一趟的流程：倒數 → 各就位 → 預備 → 鳴槍 → 等成績
+  RaceController.kt  一趟的流程：倒數 → 各就各位 → 預備 → 鳴槍 → 等成績
   StartSequence.kt   口令排程（同 src/core/startSequence.ts）
   Nav.kt             該顯示哪個畫面、往右滑回到哪裡（首頁 → 起點機 → 口令 → 成績；設定；更新）
 wear/app/    手錶 App
