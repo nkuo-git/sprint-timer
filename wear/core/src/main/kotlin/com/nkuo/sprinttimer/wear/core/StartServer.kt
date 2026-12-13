@@ -15,6 +15,8 @@ import kotlin.concurrent.thread
  *
  * - 收到 ping 立刻在接收執行緒回 pong（t1 = 收到的時刻，t2 = 送出的時刻），終點用它算兩支裝置的時鐘差。
  * - 收到終點的 hello 就記住對方位址並回 hello。
+ * - 收到 discover（終點在區網上搜尋起點裝置）就回 here，帶上 [name]，終點手機的清單會列出這支手錶。
+ *   這不算連線：對方可能只是在列清單，所以不記位址、也不更新 lastHeardAt。
  * - [clock] 必須是和鳴槍時間同一個時基的單調時鐘（秒）。
  */
 class StartServer(
@@ -100,6 +102,10 @@ class StartServer(
       val tRecv = clock()
       val m = decode(String(packet.data, packet.offset, packet.length, Charsets.UTF_8)) ?: continue
       val from = packet.socketAddress
+      if (m is Msg.Discover) {
+        sendTo(s, Msg.Here(m.id, "start", name, "watch"), from)
+        continue
+      }
       if (m is Msg.Ping) {
         // 時鐘 server：越快回越好，所以不離開這個執行緒
         sendTo(s, Msg.Pong(m.id, m.t0, tRecv, clock()), from)

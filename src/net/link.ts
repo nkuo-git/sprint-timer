@@ -17,14 +17,35 @@ export class Link {
   private sock: ReturnType<typeof dgram.createSocket>;
   private listeners = new Set<Listener>();
   peer: { address: string; port: number } | null = null;
+  /**
+   * 起點裝置才設定：終點在區網上搜尋（discover）時，用這個名字回答 here，終點的清單上就會出現這一台。
+   * 終點手機不設定，所以不會出現在別人的清單裡。
+   */
+  identity: { name: string; device: 'phone' | 'watch' } | null = null;
 
   constructor(port = PORT) {
     this.sock = dgram.createSocket({ type: 'udp4', reusePort: true });
-    this.sock.bind(port);
+    // 送不出去（沒網路、系統不准廣播）不是致命錯誤：沒人接 error 事件的話 EventEmitter 會直接丟例外讓 App 當掉
+    this.sock.on('error', () => {});
+    this.sock.bind(port, () => {
+      try {
+        // 搜尋起點裝置要送廣播封包；系統不准也沒關係，還有逐一掃描
+        this.sock.setBroadcast(true);
+      } catch {}
+    });
     this.sock.on('message', (data: any, rinfo: { address: string; port: number }) => {
       const tRecv = PrecisionClock.now();
       const m = decode(String(data));
       if (!m) return;
+      // 搜尋用的訊息不算連線：問的人可能只是在列清單，還沒選這一台
+      if (m.type === 'discover') {
+        if (this.identity) this.sendTo({ type: 'here', id: m.id, role: 'start', name: this.identity.name, device: this.identity.device, v: 1 }, rinfo);
+        return;
+      }
+      if (m.type === 'here') {
+        this.listeners.forEach((l) => l(m, rinfo));
+        return;
+      }
       if (!this.peer) this.peer = { address: rinfo.address, port: rinfo.port };
       // 時鐘 server：收到 ping 立刻回 pong（在這裡處理，盡量減少延遲）
       if (m.type === 'ping') {
@@ -45,9 +66,14 @@ export class Link {
     this.peer = { address, port };
   }
 
-  private sendTo(m: Msg, to: { address: string; port: number }) {
+  /** 送給指定位址（不用先連線）。送不出去就算了：UDP 本來就可能掉，重要訊息會重送 */
+  sendTo(m: Msg, to: { address: string; port: number }) {
     const s = encode(m);
-    this.sock.send(s, undefined, undefined, to.port, to.address);
+    try {
+      this.sock.send(s, undefined, undefined, to.port, to.address, () => {});
+    } catch {
+      // socket 還沒綁好或已經關了
+    }
   }
 
   send(m: Msg) {

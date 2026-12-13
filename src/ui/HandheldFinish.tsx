@@ -45,6 +45,8 @@ interface Props {
   chips?: React.ReactNode;
   /** 瞄準階段下方的操作（開始口令、連線…） */
   idleControls(locked: boolean): React.ReactNode;
+  /** true：瞄準階段先不顯示「點選終點線」的說明，下半部整塊留給 idleControls（終點手機還沒連線時放裝置清單） */
+  idleOnly?: boolean;
   /** 待命後、鳴槍前的操作（取消） */
   waitControls?: React.ReactNode;
   /** 成績畫面上的補充說明（例如反應時間） */
@@ -68,7 +70,7 @@ const AIM_TEXT: Record<Aim, { chip: string; tone: string; head: string; body: st
 };
 
 export const HandheldFinish = forwardRef<HandheldHandle, Props>(function HandheldFinish(props, ref) {
-  const { onBack, mode, signal, distanceM, onDistanceChange, raceExtra, raceNo, fps, torch, startAt, status, chips, idleControls, waitControls, resultNote, onAgain } = props;
+  const { onBack, mode, signal, distanceM, onDistanceChange, raceExtra, raceNo, fps, torch, startAt, status, chips, idleControls, idleOnly, waitControls, resultNote, onAgain } = props;
   const cam = useRef<MultiFinishHandle>(null);
   const draft = useRef<RaceDraft | null>(null);
   const { session, onEvent, version, refresh } = useFinishSession();
@@ -242,10 +244,12 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
           </>
         ) : (
           <>
-            <View style={{ gap: 4 }}>
-              <Text style={{ color: aim === 'tilted' ? C.warn : aim === 'lost' ? C.badText : C.text, fontSize: 20, fontWeight: '700' }}>{a.head}</Text>
-              <Text style={{ color: C.dim, fontSize: 14, lineHeight: 22 }}>{a.body}</Text>
-            </View>
+            {idleOnly ? null : (
+              <View style={{ gap: 4 }}>
+                <Text style={{ color: aim === 'tilted' ? C.warn : aim === 'lost' ? C.badText : C.text, fontSize: 20, fontWeight: '700' }}>{a.head}</Text>
+                <Text style={{ color: C.dim, fontSize: 14, lineHeight: 22 }}>{a.body}</Text>
+              </View>
+            )}
             {idleControls(locked)}
           </>
         )}

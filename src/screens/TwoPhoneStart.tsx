@@ -1,12 +1,14 @@
 import { useKeepAwake } from 'expo-keep-awake';
-import * as Network from 'expo-network';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LanInfo } from '../../modules/lan-info';
 import { PrecisionClock } from '../../modules/precision-clock';
+import { isLanIface } from '../core/discovery';
 import { MotionOnsetDetector, defaultMotionConfig } from '../core/reaction';
 import { defaultStartSequence, planStart } from '../core/startSequence';
 import { StartCamera } from '../camera/StartCamera';
 import { Link } from '../net/link';
+import { lanInterfaces } from '../net/nearby';
 import { Btn, C, Chip, Header, IconBtn, NUM, NumField, Segmented, SectionTitle, Stat, s } from '../ui/kit';
 import { ResultView, type RunRecord } from '../ui/ResultView';
 import { speak, sleepUntil, type CommandLang } from './commands';
@@ -21,6 +23,8 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
   const reported = useRef(false);
   const race = useRef<{ id: string; set: number; gun?: number; watchFrom: number } | null>(null);
   const [ip, setIp] = useState('…');
+  // 終點手機的清單上顯示的名字
+  const myName = useRef(LanInfo.deviceName()).current;
   const [peer, setPeer] = useState<string | null>(null);
   const [finishReady, setFinishReady] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -34,19 +38,30 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
   const [gunInfo, setGunInfo] = useState('');
 
   useEffect(() => {
-    Network.getIpAddressAsync().then(setIp).catch(() => setIp('（取得失敗）'));
+    // 手動連線備用的 IP。每幾秒重問一次：進畫面之後才連上 Wi-Fi 或打開熱點也會更新
+    let alive = true;
+    const readIp = () =>
+      lanInterfaces()
+        .then((all) => alive && setIp(all.find(isLanIface)?.address ?? '（沒有連上 Wi-Fi 或熱點）'))
+        .catch(() => alive && setIp('（取得失敗）'));
+    readIp();
+    const ipTimer = setInterval(readIp, 4000);
     PrecisionClock.prepareAudio().catch((e) => setGunInfo(`音訊初始化失敗：${e.message}`));
     const l = new Link();
+    // 讓終點手機搜尋得到這一台
+    l.identity = { name: myName, device: 'phone' };
     link.current = l;
     const off = l.on((m, from) => {
       if (m.type === 'hello') {
         setPeer(from.address);
         l.connect(from.address, from.port);
-        l.send({ type: 'hello', role: 'start', name: 'start', v: 1 });
+        l.send({ type: 'hello', role: 'start', name: myName, v: 1 });
       } else if (m.type === 'arm') setFinishReady(true);
       else if (m.type === 'result' && m.raceId === race.current?.id) setResult({ raw: m.raw });
     });
     return () => {
+      alive = false;
+      clearInterval(ipTimer);
       off();
       l.close();
     };
@@ -146,10 +161,22 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
     <View style={s.screen}>
       <ScrollView contentContainerStyle={[s.pad, { flexGrow: 1 }]}>
         <Header onBack={onBack} kicker="雙手機 · 起點" title="起跑手機" right={<IconBtn label="設定" glyph="⋯" onPress={() => setShowSettings((v) => !v)} />} />
-        <View style={s.wrap}>
-          {peer ? <Chip tone="info" dot text={finishReady ? '終點已連線 · 待命中' : '終點已連線'} /> : <Chip tone="neutral" dot text={`等待終點連線 · 本機 IP ${ip}`} />}
-          {history.length ? <Chip text={`第 ${history.length + 1} 趟`} /> : null}
-        </View>
+        {peer ? (
+          <View style={s.wrap}>
+            <Chip tone="info" dot text={finishReady ? '終點已連線 · 待命中' : '終點已連線'} />
+            {history.length ? <Chip text={`第 ${history.length + 1} 趟`} /> : null}
+          </View>
+        ) : (
+          // 設計稿 37：不用輸入 IP，終點手機會自己找到這一台
+          <View style={{ backgroundColor: C.infoBg, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+            <ActivityIndicator color={C.infoText} style={{ marginTop: 2 }} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={{ color: C.infoText, fontSize: 16, fontWeight: '700' }}>等待終點手機連線</Text>
+              <Text style={{ color: C.soft, fontSize: 14, lineHeight: 22 }}>在終點手機的清單點「{myName}」就會連上，不用輸入任何東西。</Text>
+              <Text style={[NUM, { color: C.dim, fontSize: 13 }]}>手動連線用的 IP：{ip}</Text>
+            </View>
+          </View>
+        )}
 
         {falseStart ? (
           <View style={[styles.panel, { backgroundColor: C.badBg, borderWidth: 2, borderColor: C.bad }]}>

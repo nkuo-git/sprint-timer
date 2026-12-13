@@ -74,4 +74,19 @@ class ProtocolTest {
     assertEquals("10.24", formatOfficial(10.2301))
     assertEquals("11.417", formatRaw(11.4172))
   }
+
+  /** 自動搜尋：手機送 discover，手錶回 here（欄位要和 src/core/protocol.ts 一樣） */
+  @Test
+  fun discoveryMessagesMatchThePhone() {
+    val d = decode("""{"type":"discover","id":3,"v":1}""") as Msg.Discover
+    val here = Json.parseToJsonElement(encode(Msg.Here(d.id, "start", "Galaxy Watch6", "watch"))).jsonObject
+    assertEquals("here", here["type"]!!.jsonPrimitive.content)
+    assertEquals("3", here["id"]!!.jsonPrimitive.content)
+    assertEquals("start", here["role"]!!.jsonPrimitive.content)
+    assertEquals("Galaxy Watch6", here["name"]!!.jsonPrimitive.content)
+    assertEquals("watch", here["device"]!!.jsonPrimitive.content)
+    assertEquals("1", here["v"]!!.jsonPrimitive.content)
+    // 另一支起點手機回的 here 手錶也看得懂（不會弄壞接收迴圈）
+    assertEquals("phone", (decode("""{"type":"here","id":3,"role":"start","name":"Pixel 8","device":"phone","v":1}""") as Msg.Here).device)
+  }
 }
