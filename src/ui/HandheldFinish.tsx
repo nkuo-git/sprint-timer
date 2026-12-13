@@ -40,7 +40,7 @@ interface Props {
   torch?: boolean;
   /** 起跑時刻（本機時鐘）。還沒鳴槍時為 null */
   startAt: number | null;
-  /** 待命後、鳴槍前顯示的狀態（各就位、預備…） */
+  /** 待命後、鳴槍前顯示的狀態（各就各位、預備…） */
   status?: string;
   chips?: React.ReactNode;
   /** 瞄準階段下方的操作（開始口令、連線…） */

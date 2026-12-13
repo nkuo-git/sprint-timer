@@ -24,7 +24,7 @@ export interface GunResult {
   method: string;
 }
 
-/** App 內建的口令錄音：台灣國語的「各就位」「預備」 */
+/** App 內建的口令錄音：台灣國語的「各就各位」「預備」 */
 export type CommandClip = 'zh_marks' | 'zh_set';
 
 interface NativeModule {

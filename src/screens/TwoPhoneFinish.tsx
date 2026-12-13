@@ -64,7 +64,7 @@ export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
           race.current = { id: m.raceId };
           setResult(null);
           setGunLocal(null);
-          setStatus(hh.current?.arm() ? '各就位' : '還沒鎖定終點線，這趟無法計時');
+          setStatus(hh.current?.arm() ? '各就各位' : '還沒鎖定終點線，這趟無法計時');
         } else if (m.phase === 'set') setStatus('預備');
       } else if (m.type === 'gun' && m.raceId === race.current.id && race.current.gun === undefined) {
         race.current.gun = m.tGun;

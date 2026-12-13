@@ -5,7 +5,7 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 
 /**
- * 播放 App 內建的口令錄音（「各就位」「預備」）。錄音檔在 res/raw/cmd_*.wav。
+ * 播放 App 內建的口令錄音（「各就各位」「預備」）。錄音檔在 res/raw/cmd_*.wav。
  * 手機 App（PrecisionClockModule）和手錶 App（wear/）共用這個檔案，所以這裡不能用到 Expo 或 React Native 的東西，
  * 錄音檔的資源編號也由呼叫端傳進來（兩個 App 的 R 不同）。
  *

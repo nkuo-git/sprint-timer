@@ -118,7 +118,7 @@ class StartDeviceViewModel(app: Application) : AndroidViewModel(app) {
   var lang by mutableStateOf(if (prefs.getString("lang", "zh") == "en") CommandLang.EN else CommandLang.ZH)
     private set
 
-  /** 按開始後倒數幾秒才喊「各就位」 */
+  /** 按開始後倒數幾秒才喊「各就各位」 */
   var leadInSec by mutableStateOf(prefs.getInt("leadIn", 5).coerceIn(LEAD_IN_MIN, LEAD_IN_MAX))
     private set
 

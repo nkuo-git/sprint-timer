@@ -18,8 +18,9 @@ describe('物理與規則', () => {
   it('預備到鳴槍間隔落在設定區間', () => {
     for (const r of [0, 0.5, 0.999]) {
       const s = planStart(undefined, () => r);
-      expect(s.gun - s.set).toBeGreaterThanOrEqual(1.6);
-      expect(s.gun - s.set).toBeLessThanOrEqual(2.6);
+      // 相減會有浮點數尾差（例如 10.6 − 9 = 1.5999999999999996），留 1 奈秒的容許
+      expect(s.gun - s.set).toBeGreaterThanOrEqual(1.6 - 1e-9);
+      expect(s.gun - s.set).toBeLessThanOrEqual(2.6 + 1e-9);
     }
   });
 });

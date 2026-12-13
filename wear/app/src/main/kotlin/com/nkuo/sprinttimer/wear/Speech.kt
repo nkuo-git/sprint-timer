@@ -13,9 +13,9 @@ import java.util.Locale
 enum class CommandLang { ZH, EN }
 
 /**
- * 喊「各就位／預備」。中文用 App 內建的台灣國語錄音（和手機 App 同一份，每支裝置聽起來都一樣）；
+ * 喊「各就各位／預備」。中文用 App 內建的台灣國語錄音（和手機 App 同一份，每支裝置聽起來都一樣）；
  * 英文、或錄音放不出來時用手錶系統的語音合成；手錶沒有那個語言的語音時改用提示音
- * （各就位 = 一長聲，預備 = 兩短聲），確保一定有聲音。口令的時間不需精準，只有槍聲需要。
+ * （各就各位 = 一長聲，預備 = 兩短聲），確保一定有聲音。口令的時間不需精準，只有槍聲需要。
  */
 class Speech(context: Context) : Announcer {
   @Volatile var lang: CommandLang = CommandLang.ZH
@@ -49,7 +49,7 @@ class Speech(context: Context) : Announcer {
       return
     }
     val text = when (lang) {
-      CommandLang.ZH -> if (cmd == Command.MARKS) "各就位" else "預備"
+      CommandLang.ZH -> if (cmd == Command.MARKS) "各就各位" else "預備"
       CommandLang.EN -> if (cmd == Command.MARKS) "On your marks" else "Set"
     }
     try {

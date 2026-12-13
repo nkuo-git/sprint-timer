@@ -123,6 +123,11 @@ describe('內建的口令錄音檔', () => {
     expect(w.seconds).toBeLessThan(defaultStartSequence.setToGunMin - 0.5);
   });
 
+  it('「各就各位」在喊「預備」前就講完（中間留至少 1 秒安靜）', () => {
+    const w = wav(join(androidRaw, 'cmd_zh_marks.wav'));
+    expect(w.seconds).toBeLessThan(defaultStartSequence.marksToSet - 1);
+  });
+
   it('手機（Android、iOS）的原生程式都認得每一段錄音', () => {
     const kt = readFileSync(join(root, 'modules/precision-clock/android/src/main/java/expo/modules/precisionclock/PrecisionClockModule.kt'), 'utf8');
     const swift = readFileSync(join(root, 'modules/precision-clock/ios/PrecisionClockModule.swift'), 'utf8');

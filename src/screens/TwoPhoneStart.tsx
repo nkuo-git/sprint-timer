@@ -187,7 +187,9 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
         ) : (
           <View style={[styles.panel, { backgroundColor: C.card, borderWidth: 1, borderColor: C.line }]}>
             <Text style={{ color: C.dim, fontSize: 15, letterSpacing: 1.5 }}>{step.label}</Text>
-            <Text style={{ color: step.color, fontSize: 64, fontWeight: '900' }}>{step.text}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: step.color, fontSize: 64, fontWeight: '900' }}>
+              {step.text}
+            </Text>
             <View style={[s.row, { marginTop: 8 }]}>
               {[0, 1, 2].map((i) => (
                 <View key={i} style={{ width: 40, height: 6, borderRadius: 3, backgroundColor: i <= stepIdx ? C.accent : C.line }} />
@@ -227,7 +229,7 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
 
         <View style={{ flex: 1 }} />
         {busy ? (
-          <Btn big kind="danger" title={phase === 'marks' ? '各就位…' : '預備…'} onPress={() => {}} disabled />
+          <Btn big kind="danger" title={phase === 'marks' ? '各就各位…' : '預備…'} onPress={() => {}} disabled />
         ) : falseStart ? (
           <Btn big title="重新起跑" onPress={start} />
         ) : (
@@ -243,7 +245,7 @@ const FALSE_START = 0.1;
 
 const PHASE_VIEW: Record<Phase, { label: string; text: string; color: string }> = {
   idle: { label: '準備好就按開始', text: '待命', color: C.text },
-  marks: { label: 'ON YOUR MARKS', text: '各就位', color: C.text },
+  marks: { label: 'ON YOUR MARKS', text: '各就各位', color: C.text },
   set: { label: 'SET', text: '預備', color: C.warn },
   gun: { label: 'GO', text: '砰！', color: C.accent },
   done: { label: 'GO', text: '砰！', color: C.accent },

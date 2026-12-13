@@ -3,7 +3,7 @@
 用法：python3 scripts/voice/make_clips.py 原始檔.mp3 modules/precision-clock/android/src/main/res/raw/cmd_zh_marks.wav
 做完要把同一個檔案也複製到 modules/precision-clock/ios/audio/（test/voice.test.ts 會檢查兩邊一樣）。
 
-目前的 cmd_zh_marks.wav（各就位）、cmd_zh_set.wav（預備）來源：Google 的台灣國語（zh-TW）語音合成，
+目前的 cmd_zh_marks.wav（各就各位）、cmd_zh_set.wav（預備）來源：Google 的台灣國語（zh-TW）語音合成，
 也就是 Google 翻譯「朗讀」的那個聲音。要換成別的聲音或真人錄音，換掉原始檔再跑一次就好。
 需要 ffmpeg 和 numpy。
 """
