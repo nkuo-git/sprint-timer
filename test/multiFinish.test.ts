@@ -252,4 +252,39 @@ describe('手持多人終點偵測', () => {
       }
     }
   }, 30000);
+
+  // 寬線被身體邊緣蓋住一截時，看得到的部分的中心會偏向另一邊；如果跟著偏，線會「躲著」跑者，
+  // 慢慢走過去的人就被當成憑空出現。所以快、慢都要測
+  it('寬的終點線（毛巾、寬膠帶）：鎖得到，快跑、慢走都以線的中心計時', () => {
+    const cases: [number, number][] = [
+      [30, 400],
+      [30, 1700],
+      [60, 400],
+      [60, 1700],
+      [120, 400],
+      [240, 1700],
+    ];
+    // 線寬 9–52px／360：一般跑道線在實機畫面上的寬度（約 2–3%）到毛巾那麼寬（約 14%）
+    for (const lineHalfW of [4.5, 10, 18, 26]) {
+      for (const [fps, speed] of cases) {
+        for (const direction of [1, -1] as const) {
+          const { ok, runners, armedAt } = run({
+            fps,
+            duration: speed < 1000 ? 2.4 : 1.6,
+            shakeX: 4,
+            shakeY: 3,
+            slope: 0.03,
+            lineHalfW,
+            direction,
+            runners: [{ ...near, speed }],
+          });
+          const tag = `${2 * lineHalfW}px ${fps}fps ${speed}px/s dir ${direction}`;
+          expect(ok, tag).toBe(true);
+          expect(armedAt, tag).toBeLessThan(0.7);
+          expect(runners.length, tag).toBe(1);
+          expect(Math.abs(runners[0].t - near.crossT), tag).toBeLessThan(speed < 1000 ? 0.008 : 0.005);
+        }
+      }
+    }
+  }, 120000);
 });
