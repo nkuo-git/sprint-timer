@@ -5,6 +5,7 @@ import { useAccount } from '../account/AccountContext';
 import { MultiFinishCamera, type MultiFinishHandle, type MultiTelemetry } from '../camera/MultiFinishCamera';
 import { frameToView } from '../camera/mapping';
 import type { FinishEvent } from '../core/multiFinish';
+import { AIM_ZONE, aimGuide, noRunnerReport, type AimTone } from '../finish/guide';
 import type { FinishSession, RunnerMark } from '../finish/session';
 import { useFinishSession } from '../finish/useFinishSession';
 import { RaceDraft } from '../records/draft';
@@ -12,9 +13,10 @@ import { distanceLabel } from '../records/format';
 import type { RaceMode } from '../records/types';
 import { Btn, C, Chip, Header, IconBtn, NUM, NumField, Segmented, s } from './kit';
 import { PickRunner, RunnerPill } from './PickRunner';
+import { AimChecklist, AimHelpSheet, AimZone, HelpButton, NoRunnerCard, WarnStrip, useAimHelp } from './ShootGuide';
 
 /**
- * 手持終點（設計稿 7 點選終點線、8 計時中、9 多人成績）。
+ * 手持終點（設計稿 7／40 點選終點線、8 計時中、9 多人成績、39 怎麼拍說明、41 沒抓到人的原因）。
  * 雙手機的終點手機和單手機模式共用；起跑時刻 startAt 由外面的畫面提供。
  */
 export interface HandheldHandle {
@@ -57,17 +59,7 @@ interface Props {
   onAgain(): void;
 }
 
-const TILT_WARN_DEG = 8;
-
-type Aim = 'tap' | 'searching' | 'locked' | 'tilted' | 'lost';
-
-const AIM_TEXT: Record<Aim, { chip: string; tone: string; head: string; body: string }> = {
-  tap: { chip: '尚未設定', tone: C.soft, head: '點一下畫面上的終點線', body: '手機直拿，對準地上的白色終點線，用手指點它一下，App 會自己辨識出整條線。' },
-  searching: { chip: '辨識中…', tone: C.warn, head: '正在找終點線…', body: '手機盡量拿穩，保持終點線在畫面裡。' },
-  locked: { chip: '已鎖定終點線', tone: C.infoText, head: '已鎖定，會自動追蹤', body: '手稍微晃動沒關係，橘色框會跟著終點線走。多人時把手機舉高一點，比較不會互相擋住。點別的地方可以重新設定。' },
-  tilted: { chip: '已鎖定 · 角度偏', tone: C.warn, head: '可以計時，但會比較不準', body: '站到終點線的延長線上，線變直之後警告就會消失。' },
-  lost: { chip: '找不到終點線', tone: C.badText, head: '終點線跑出畫面了', body: '把鏡頭轉回終點線，會自動重新鎖定。找不回來的話再點一次。' },
-};
+const TONE: Record<AimTone, string> = { soft: C.soft, info: C.infoText, warn: C.warn, bad: C.badText };
 
 export const HandheldFinish = forwardRef<HandheldHandle, Props>(function HandheldFinish(props, ref) {
   const { onBack, mode, signal, distanceM, onDistanceChange, raceExtra, raceNo, fps, torch, startAt, status, chips, idleControls, idleOnly, waitControls, resultNote, onAgain } = props;
@@ -76,22 +68,26 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
   const { session, onEvent, version, refresh } = useFinishSession();
   const latest = useRef(props);
   latest.current = props;
-  const hadLine = useRef(false);
   const [tele, setTele] = useState<MultiTelemetry | null>(null);
   const [view, setView] = useState({ w: 0, h: 0 });
   const [arming, setArming] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  // 最近一次點畫面沒有找到線（引擎只有在點擊失敗時才會送 found: false）
+  const [tapMissed, setTapMissed] = useState(false);
 
   const line = session.line;
-  if (line) hadLine.current = true;
   const locked = !!line?.locked;
   const armed = session.phase === 'armed';
-  const aim: Aim = !line ? (hadLine.current ? 'lost' : 'tap') : !line.locked ? 'searching' : Math.abs(line.tiltDeg) > TILT_WARN_DEG ? 'tilted' : 'locked';
+  const guide = aimGuide(line, tapMissed);
+  const aim = guide.state;
+  const aiming = !armed && !arming && !showResults;
+  const help = useAimHelp(aiming && !idleOnly);
 
   const handleEvent = (e: FinishEvent) => {
     onEvent(e);
-    if (e.type === 'armed') {
+    if (e.type === 'line') setTapMissed(!e.found);
+    else if (e.type === 'armed') {
       setArming(false);
       latest.current.onArmed?.();
     } else if (e.type === 'runner') latest.current.onRunner?.(e.t, e.frameInterval);
@@ -125,11 +121,25 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
   }, [running, startAt]);
 
   const results = startAt !== null ? session.results(startAt) : [];
-  const timebaseOk = tele ? tele.lag > -0.01 && tele.lag < 0.3 : true;
-  const a = AIM_TEXT[aim];
+  // 相機時間對不上本機時鐘、只能估計：成績可能差幾百分之一秒（設計稿 40）
+  const clockEstimated = tele?.clock === 'estimated';
+  const tone = TONE[guide.tone];
 
   // 終點線框：影格座標 → 畫面座標
   let lineBox: React.ReactNode = null;
+  let zone: React.ReactNode = null;
+  if (aiming && tele && view.w) {
+    const warned = clockEstimated || aim === 'tilted';
+    const top = warned ? 236 : 150;
+    zone = (
+      <AimZone
+        left={frameToView(AIM_ZONE.lo, 0, view.w, view.h, tele.frameW, tele.frameH, 'cover').x}
+        right={frameToView(AIM_ZONE.hi, 0, view.w, view.h, tele.frameW, tele.frameH, 'cover').x}
+        top={top}
+        height={view.h - top}
+      />
+    );
+  }
   if (line && tele && view.w) {
     const p1 = frameToView(line.xTop, line.yTop, view.w, view.h, tele.frameW, tele.frameH, 'cover');
     const p2 = frameToView(line.xBot, line.yBot, view.w, view.h, tele.frameW, tele.frameH, 'cover');
@@ -160,6 +170,7 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
       <View style={{ flex: 1 }}>
         <MultiFinishCamera ref={cam} targetFps={fps} torch={torch} resizeMode="cover" tapToSetLine={!armed && !arming} onEvent={handleEvent} onTelemetry={setTele}>
           <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+            {zone}
             {lineBox}
             {aim === 'lost' ? <View style={[StyleSheet.absoluteFill, { borderWidth: 6, borderColor: C.bad }]} /> : null}
           </View>
@@ -174,23 +185,23 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
               </View>
             ) : null}
             <View style={[s.chip, { backgroundColor: 'rgba(14,17,22,0.85)' }]}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: a.tone }} />
-              <Text style={{ color: a.tone, fontSize: 14, fontWeight: '700' }}>{a.chip}</Text>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tone }} />
+              <Text style={{ color: tone, fontSize: 14, fontWeight: '700' }}>{guide.chip}</Text>
             </View>
             <Chip tone="overlay" text={tele ? `${tele.fps.toFixed(0)} fps` : `${fps} fps`} />
             {chips}
           </View>
+          {aiming ? <HelpButton onPress={help.open} /> : null}
         </View>
-        {aim === 'tilted' && !armed ? (
-          <View style={styles.tilt}>
-            <Text style={{ color: C.warn, fontSize: 24 }}>⚠</Text>
-            <Text style={{ color: '#FFE2A6', fontSize: 15, lineHeight: 22, flex: 1 }}>終點線看起來是斜的。請站到終點線的延長線上，讓線在畫面裡是直的。</Text>
+        {!armed && (clockEstimated || aim === 'tilted') ? (
+          <View style={styles.warns} pointerEvents="none">
+            {clockEstimated ? <WarnStrip text="這支手機的相機時間只能用估的，成績可能差幾百分之一秒。" /> : null}
+            {aim === 'tilted' && !clockEstimated ? <WarnStrip text="終點線看起來是斜的。請站到終點線的延長線上，讓線在畫面裡是直的。" /> : null}
           </View>
         ) : null}
       </View>
 
       <View style={styles.sheet}>
-        {!timebaseOk ? <Text style={{ color: C.badText, fontSize: 14 }}>⚠ 相機時間基準異常（差 {(tele!.lag * 1000).toFixed(0)}ms），這支手機的結果不可信</Text> : null}
         {running ? (
           <>
             <View style={[s.row, { justifyContent: 'space-between', alignItems: 'flex-end' }]}>
@@ -245,10 +256,14 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
         ) : (
           <>
             {idleOnly ? null : (
-              <View style={{ gap: 4 }}>
-                <Text style={{ color: aim === 'tilted' ? C.warn : aim === 'lost' ? C.badText : C.text, fontSize: 20, fontWeight: '700' }}>{a.head}</Text>
-                <Text style={{ color: C.dim, fontSize: 14, lineHeight: 22 }}>{a.body}</Text>
-              </View>
+              <>
+                <View style={{ gap: 4 }}>
+                  <Text style={{ color: guide.tone === 'warn' || guide.tone === 'bad' ? tone : C.text, fontSize: 20, fontWeight: '700' }}>{guide.head}</Text>
+                  <Text style={{ color: C.dim, fontSize: 14, lineHeight: 22 }}>{guide.body}</Text>
+                </View>
+                {aim !== 'tap' ? <AimChecklist checks={guide.checks} /> : null}
+                {aim === 'miss' ? <Btn kind="ghost" title="看看怎麼拍" onPress={help.open} textStyle={{ fontSize: 16, fontWeight: '500' }} /> : null}
+              </>
             )}
             {idleControls(locked)}
           </>
@@ -269,6 +284,9 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
             raceNo={raceNo}
             note={resultNote}
             nudge={tele && tele.fps > 0 ? 1 / tele.fps : 1 / fps}
+            fps={tele && tele.fps > 0 ? tele.fps : fps}
+            clockEstimated={clockEstimated}
+            onHelp={help.open}
             onHome={onBack}
             onAgain={() => {
               setShowResults(false);
@@ -279,6 +297,7 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
           />
         </View>
       ) : null}
+      <AimHelpSheet visible={help.visible} onClose={help.close} />
     </View>
   );
 });
@@ -304,6 +323,9 @@ export function MultiResults({
   raceNo,
   note,
   nudge,
+  fps,
+  clockEstimated,
+  onHelp,
   onHome,
   onAgain,
 }: {
@@ -319,6 +341,11 @@ export function MultiResults({
   note?: string;
   /** 微調一步的秒數（一格影格） */
   nudge: number;
+  /** 相機實際的影格率、相機時間是不是估計值：沒抓到人時列在「這趟的狀況」 */
+  fps: number;
+  clockEstimated: boolean;
+  /** 打開「怎麼拍」說明 */
+  onHelp(): void;
   onHome(): void;
   onAgain(): void;
 }) {
@@ -330,6 +357,8 @@ export function MultiResults({
   const [distOpen, setDistOpen] = useState(false);
   const [customDist, setCustomDist] = useState(false);
   const results = session.results(startAt);
+  // 設計稿 41：一個人都沒抓到時，直接說最可能的原因
+  const noRunner = results.length === 0 && !editing ? noRunnerReport(session.diagnostics(startAt), fps, clockEstimated) : null;
 
   // 成績、標記、距離、反應時間有任何變動就存一次（內容沒變不會重複存）
   draft.distanceM = distanceM;
@@ -406,6 +435,8 @@ export function MultiResults({
             {customDist ? <NumField label="這一趟的距離" value={distanceM ?? 100} onChange={(v) => v > 0 && onDistanceChange(v)} unit="公尺" /> : null}
           </View>
         ) : null}
+
+        {noRunner ? <NoRunnerCard report={noRunner} /> : null}
 
         <View style={{ gap: 6 }}>
           <View style={[s.row, { justifyContent: 'space-between' }]}>
@@ -486,11 +517,11 @@ export function MultiResults({
             ) : null}
           </View>
         ) : (
-          <Btn kind="ghost" title="少抓了人？補上或調整" onPress={() => setEditing(true)} style={{ minHeight: 48 }} textStyle={{ fontSize: 15, fontWeight: '500' }} />
+          <Btn kind="ghost" title={results.length === 0 ? '在照片上手動標記' : '少抓了人？補上或調整'} onPress={() => setEditing(true)} style={{ minHeight: 56 }} textStyle={{ fontSize: 16, fontWeight: '500' }} />
         )}
 
         <View>
-          {results.length === 0 ? <Text style={{ color: C.dim, fontSize: 15, paddingVertical: 12 }}>沒有偵測到跑者。可以按上面的按鈕，在照片上手動補上。</Text> : null}
+          {results.length === 0 ? <Text style={{ color: C.dim, fontSize: 14, lineHeight: 21 }}>跑者其實有通過？在終點照片上點出他的位置，一樣算得出時間。</Text> : null}
           {results.map((r) => {
             const m = marks.get(r.id)!;
             const sel = editing && selected === r.id;
@@ -526,6 +557,11 @@ export function MultiResults({
           <Btn kind="ghost" title="回首頁" onPress={onHome} style={{ flex: 1, minHeight: 64 }} />
           <Btn title="再跑一趟" onPress={onAgain} style={{ flex: 1, minHeight: 64 }} textStyle={{ fontSize: 18, fontWeight: '900' }} />
         </View>
+        {results.length === 0 ? (
+          <Pressable accessibilityRole="button" onPress={onHelp} style={({ pressed }) => [{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.7 }]}>
+            <Text style={{ color: C.infoText, fontSize: 15, fontWeight: '500' }}>怎麼拍才抓得到人？</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
 
       <PickRunner
@@ -566,7 +602,7 @@ function SavedBanner() {
 
 const styles = StyleSheet.create({
   hud: { position: 'absolute', left: 16, right: 16, top: 52, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  tilt: { position: 'absolute', left: 16, right: 16, top: 150, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#3A2A0C', borderWidth: 2, borderColor: C.warn, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 },
+  warns: { position: 'absolute', left: 16, right: 16, top: 150, gap: 8 },
   sheet: { backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 28, marginTop: -24, gap: 14 },
   badge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   strip: { borderRadius: 14, backgroundColor: '#000', borderWidth: 1, borderColor: C.line, overflow: 'hidden' },

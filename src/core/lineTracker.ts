@@ -50,7 +50,7 @@ export interface LineState {
   wRef: Float32Array;
 }
 
-const TRACK_ROWS = 28;
+export const TRACK_ROWS = 28;
 
 /** (x, y) 處「比左右 h px 都亮多少」。純白線回傳正值，單純的亮暗邊界回傳 ≤ 0 */
 function ridge(luma: Uint8Array, stride: number, x: number, y: number, h: number): number {

@@ -191,6 +191,41 @@ describe('手持多人終點偵測', () => {
     }
   });
 
+  it('有人站在線上不走：不算跑者，但會回報「停太久」', () => {
+    // 待命後有個和人差不多大的東西出現在線上，一直不動
+    const stand: SceneOpts['post'] = (l, t, sh, W) => {
+      if (t > 0.8) for (let y = 300 - sh.dy; y < 590 - sh.dy; y++) for (let x = 150 - sh.dx; x < 215 - sh.dx; x++) l[y * W + x] = 30;
+    };
+    const { runners, events } = run({ fps: 60, duration: 3.5, shakeX: 4, shakeY: 3, runners: [], post: stand }, 480, 6);
+    expect(runners.length).toBe(0);
+    const rej = events.filter((e) => e.type === 'rejected') as Array<Extract<FinishEvent, { type: 'rejected' }>>;
+    expect(rej.some((r) => r.reason === 'stayed' && r.sec > 1.5 && Math.abs(r.t - 0.8) < 0.2)).toBe(true);
+  });
+
+  it('待命中整條終點線被蓋住一秒：回報 lineLost；只蓋住一半：visible 變小', () => {
+    type LineEv = Extract<FinishEvent, { type: 'line' }>;
+    const cover = (y0: number, y1: number): SceneOpts['post'] => (l, t, sh, W, H) => {
+      if (t > 1.0 && t < 2.0) {
+        for (let y = Math.max(0, y0 - sh.dy); y < Math.min(H, y1 - sh.dy); y++) for (let x = 160 - sh.dx; x < 205 - sh.dx; x++) l[y * W + x] = 30;
+      }
+    };
+    const full = run({ fps: 60, duration: 3, shakeX: 4, shakeY: 3, runners: [], post: cover(0, 2000) }, 480, 6);
+    const lost = full.events.filter((e) => e.type === 'lineLost') as Array<Extract<FinishEvent, { type: 'lineLost' }>>;
+    expect(lost.length).toBe(1);
+    expect(lost[0].from).toBeGreaterThan(0.95);
+    expect(lost[0].from).toBeLessThan(1.15);
+    expect(lost[0].to - lost[0].from).toBeGreaterThan(0.8);
+    expect(lost[0].to - lost[0].from).toBeLessThan(1.3);
+    expect(full.runners.length).toBe(0);
+
+    const half = run({ fps: 60, duration: 3, shakeX: 4, shakeY: 3, runners: [], post: cover(470, 2000) }, 400, 6);
+    expect(half.events.some((e) => e.type === 'lineLost')).toBe(false);
+    const vis = (half.events.filter((e) => e.type === 'line') as LineEv[]).map((e) => e.visible);
+    expect(Math.min(...vis)).toBeLessThan(0.75);
+    expect(vis[vis.length - 1]).toBeGreaterThan(0.9);
+    expect(vis[2]).toBeGreaterThan(0.9);
+  });
+
   it('30fps 手晃 8 秒沒有人通過：沒有假的跑者', () => {
     for (const o of [
       { shakeX: 6, shakeY: 5, slope: -0.05 },
