@@ -59,10 +59,10 @@ class ProtocolTest {
 
   @Test
   fun planStartMatchesPhone() {
-    val p = planStart(StartSequenceConfig(leadIn = 5.0, marksToSet = 4.0, setToGunMin = 1.6, setToGunMax = 2.6)) { 0.5 }
+    val p = planStart(StartSequenceConfig(leadIn = 5.0, marksToSet = 5.0, setToGunMin = 1.6, setToGunMax = 2.6)) { 0.5 }
     assertEquals(5.0, p.marks)
-    assertEquals(9.0, p.set)
-    assertEquals(11.1, p.gun, 1e-9)
+    assertEquals(10.0, p.set)
+    assertEquals(12.1, p.gun, 1e-9)
   }
 
   @Test

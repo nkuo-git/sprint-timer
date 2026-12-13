@@ -8,7 +8,7 @@ data class StartSequenceConfig(
   /** 按下開始到「各就各位」（秒），給發令的人站定、跑者就位的時間 */
   val leadIn: Double = 5.0,
   /** 「各就各位」到「預備」（秒） */
-  val marksToSet: Double = 4.0,
+  val marksToSet: Double = 5.0,
   /** 「預備」到鳴槍的隨機區間（秒） */
   val setToGunMin: Double = 1.6,
   val setToGunMax: Double = 2.6,

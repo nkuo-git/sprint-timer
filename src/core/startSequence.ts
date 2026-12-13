@@ -15,7 +15,7 @@ export interface StartSequenceConfig {
 
 export const defaultStartSequence: StartSequenceConfig = {
   leadIn: 5,
-  marksToSet: 4,
+  marksToSet: 5,
   setToGunMin: 1.6,
   setToGunMax: 2.6,
 };
