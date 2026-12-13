@@ -7,6 +7,8 @@ import { Account } from './src/screens/Account';
 import { History } from './src/screens/History';
 import { LongRun } from './src/screens/LongRun';
 import { RunSummary } from './src/screens/RunSummary';
+import { Settings } from './src/screens/Settings';
+import { IdleProvider } from './src/idle/IdleScreen';
 import { runBests } from './src/records/store';
 import { loadKind, saveKind, type Kind } from './src/ui/KindTabs';
 import { Home, type Route } from './src/screens/Home';
@@ -26,7 +28,10 @@ export default function App() {
   return (
     <AccountProvider>
       <StatusBar style="light" />
-      <Screens />
+      {/* 計時畫面閒置太久就關螢幕（省電）；要包在所有畫面外面才接得到每一次碰螢幕 */}
+      <IdleProvider>
+        <Screens />
+      </IdleProvider>
     </AccountProvider>
   );
 }
@@ -110,6 +115,8 @@ function Screens() {
       return account.user ? <Account onBack={back} onHistory={() => setRoute('history')} onEditNickname={() => setRoute('nickname')} /> : home;
     case 'nickname':
       return account.user ? <Nickname onBack={() => setRoute('account')} onDone={() => setRoute('account')} /> : home;
+    case 'settings':
+      return <Settings onBack={back} />;
     case 'history':
       return <History onBack={back} onLogin={() => setRoute('login')} kind={kind} onKind={setKind} openRun={openRun('history')} />;
     default:

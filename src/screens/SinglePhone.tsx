@@ -1,9 +1,9 @@
-import { useKeepAwake } from 'expo-keep-awake';
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { PrecisionClock } from '../../modules/precision-clock';
 import { soundDelay } from '../core/physics';
 import { defaultStartSequence, planStart } from '../core/startSequence';
+import { useIdleScreen } from '../idle/IdleScreen';
 import { HandheldFinish, type HandheldHandle } from '../ui/HandheldFinish';
 import { BigStepper, Btn, C, ChoiceCard, Header, NUM, NumField, Segmented, SectionTitle, s } from '../ui/kit';
 import { sleep, sleepUntil, speak, type CommandLang } from './commands';
@@ -14,7 +14,8 @@ import { sleep, sleepUntil, speak, type CommandLang } from './commands';
  * 閃光（選用）：手電筒閃一下；光速可忽略，但手電筒延遲未校正，且視覺反應較慢。
  */
 export function SinglePhone({ onBack }: { onBack(): void }) {
-  useKeepAwake();
+  // 螢幕保持亮著，閒置太久才關（口令和記錄中不關：由 HandheldFinish 回報）
+  useIdleScreen();
   const hh = useRef<HandheldHandle>(null);
   const run = useRef<object | null>(null);
   const [signal, setSignal] = useState<'sound' | 'flash'>('sound');

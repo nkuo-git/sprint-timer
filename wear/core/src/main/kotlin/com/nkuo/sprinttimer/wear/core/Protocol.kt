@@ -44,6 +44,9 @@ sealed interface Msg {
   data class Result(val raceId: String, val raw: Double, val reaction: Double? = null, val falseStart: Boolean? = null) : Msg
 
   data class Ack(val of: String, val raceId: String) : Msg
+
+  /** 兩邊都會送：這一支有人操作或正在計時。收到的那一支就不會因為閒置而關螢幕（兩支一起亮、一起關） */
+  data object Active : Msg
 }
 
 const val PORT = 47800
@@ -85,6 +88,9 @@ fun encode(m: Msg): String =
     is Msg.Ack -> buildJsonObject {
       put("type", "ack"); put("of", m.of); put("raceId", m.raceId)
     }
+    Msg.Active -> buildJsonObject {
+      put("type", "active")
+    }
   }.toString()
 
 /** 看不懂或缺欄位的訊息回傳 null（直接丟掉，不讓壞封包弄壞接收迴圈） */
@@ -113,6 +119,7 @@ fun decode(s: String): Msg? {
       (o["falseStart"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull,
     )
     "ack" -> Msg.Ack(str("of") ?: return null, str("raceId") ?: return null)
+    "active" -> Msg.Active
     else -> null
   }
 }

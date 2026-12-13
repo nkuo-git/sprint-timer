@@ -1,10 +1,10 @@
-import { useKeepAwake } from 'expo-keep-awake';
 import React, { useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
 import { PrecisionClock } from '../../modules/precision-clock';
 import { ClockModel } from '../core/clockSync';
 import { twoPhoneResult, type RaceResult } from '../core/result';
 import type { NearbyDevice } from '../core/discovery';
+import { useIdleScreen } from '../idle/IdleScreen';
 import { Link, PORT, syncRound } from '../net/link';
 import { useNearby } from '../net/nearby';
 import { HandheldFinish, type HandheldHandle } from '../ui/HandheldFinish';
@@ -13,9 +13,13 @@ import { NearbyPanel } from '../ui/NearbyPanel';
 
 /** 雙手機模式：終點手機（B）。和起跑手機同步時鐘、用高速相機抓衝線。 */
 export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
-  useKeepAwake();
   const hh = useRef<HandheldHandle>(null);
   const link = useRef<Link | null>(null);
+  // 螢幕保持亮著，閒置太久才關。這支有人操作或正在記錄時通知起點裝置，兩支一起亮、一起關
+  const idle = useIdleScreen(() => {
+    const l = link.current;
+    if (l?.peer) l.send({ type: 'active' });
+  });
   const clock = useRef(new ClockModel());
   const race = useRef<{ id: string; gun?: number; cross?: { t: number; frameInterval: number }; onset?: number | null; sent?: boolean }>({ id: '' });
   const [host, setHost] = useState('192.168.');
@@ -28,6 +32,8 @@ export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
   const connectTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [sync, setSync] = useState<string>('尚未同步');
   const [syncErr, setSyncErr] = useState<number | null>(null);
+  // 同步的來回訊息都沒有回來：起點裝置的螢幕關了、App 關了，或走出 Wi-Fi 範圍
+  const [startQuiet, setStartQuiet] = useState(false);
   const [gunLocal, setGunLocal] = useState<number | null>(null);
   const [raceNo, setRaceNo] = useState(1);
   // 雙手機模式沒有事先設定距離：在成績畫面選，選過之後同一次計時沿用
@@ -58,6 +64,8 @@ export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
     link.current = l;
     setLinkReady(true);
     const off = l.on((m) => {
+      // 起點那邊有動靜（有人操作、開始口令）：這支也不要因為閒置關螢幕。同步用的 pong、搜尋用的 here 不算
+      if (m.type !== 'pong' && m.type !== 'here') idle.remote();
       if (m.type === 'hello') setConnected(true);
       else if (m.type === 'status') {
         if (m.phase === 'marks' && race.current.id !== m.raceId) {
@@ -92,9 +100,11 @@ export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
         try {
           const r = await syncRound(link.current!, clock.current);
           setSyncErr(r.errMs);
+          setStartQuiet(false);
           setSync(`時鐘差 ${r.offsetMs.toFixed(1)}ms，誤差 ±${r.errMs.toFixed(2)}ms，漂移 ${clock.current.skewPpm.toFixed(1)}ppm`);
         } catch (e: any) {
           setSync(e.message);
+          if (alive) setStartQuiet(true);
         }
         await new Promise((r) => setTimeout(r, 8000));
       }
@@ -184,7 +194,13 @@ export function TwoPhoneFinish({ onBack }: { onBack(): void }) {
       startAt={gunLocal}
       status={status}
       resultNote={note}
-      chips={<Chip tone="overlay" dot text={syncErr !== null ? `同步 ±${syncErr.toFixed(1)}ms` : connected ? '同步中…' : '未連線'} />}
+      chips={
+        connected && startQuiet ? (
+          <Chip tone="warn" dot text="起點沒有回應" />
+        ) : (
+          <Chip tone="overlay" dot text={syncErr !== null ? `同步 ±${syncErr.toFixed(1)}ms` : connected ? '同步中…' : '未連線'} />
+        )
+      }
       onArmed={onArmed}
       onRunner={onRunner}
       onAgain={() => {

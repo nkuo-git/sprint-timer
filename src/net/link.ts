@@ -17,6 +17,8 @@ export class Link {
   private sock: ReturnType<typeof dgram.createSocket>;
   private listeners = new Set<Listener>();
   peer: { address: string; port: number } | null = null;
+  /** 最後一次收到對方任何訊息的時間（Date.now() 毫秒）。對方螢幕關了、App 關了就不會再更新 */
+  lastHeardAt: number | null = null;
   /**
    * 起點裝置才設定：終點在區網上搜尋（discover）時，用這個名字回答 here，終點的清單上就會出現這一台。
    * 終點手機不設定，所以不會出現在別人的清單裡。
@@ -47,6 +49,7 @@ export class Link {
         return;
       }
       if (!this.peer) this.peer = { address: rinfo.address, port: rinfo.port };
+      this.lastHeardAt = Date.now();
       // 時鐘 server：收到 ping 立刻回 pong（在這裡處理，盡量減少延遲）
       if (m.type === 'ping') {
         this.sendTo({ type: 'pong', id: m.id, t0: m.t0, t1: tRecv, t2: PrecisionClock.now() }, rinfo);

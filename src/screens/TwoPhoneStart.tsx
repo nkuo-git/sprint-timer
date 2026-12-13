@@ -1,16 +1,18 @@
-import { useKeepAwake } from 'expo-keep-awake';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LanInfo } from '../../modules/lan-info';
 import { PrecisionClock } from '../../modules/precision-clock';
 import { isLanIface } from '../core/discovery';
+import { peerQuiet } from '../core/idle';
 import { MotionOnsetDetector, defaultMotionConfig } from '../core/reaction';
 import { ShakeMeter } from '../finish/guide';
+import { useIdleBusy, useIdleScreen } from '../idle/IdleScreen';
 import { defaultStartSequence, planStart } from '../core/startSequence';
 import { StartCamera } from '../camera/StartCamera';
 import { Link } from '../net/link';
 import { lanInterfaces } from '../net/nearby';
 import { Btn, C, Chip, Header, IconBtn, NUM, NumField, Segmented, SectionTitle, Stat, s } from '../ui/kit';
+import { PeerQuietBanner } from '../ui/IdleWarning';
 import { ResultView, type RunRecord } from '../ui/ResultView';
 import { speak, sleepUntil, type CommandLang } from './commands';
 
@@ -18,8 +20,12 @@ type Phase = 'idle' | 'marks' | 'set' | 'gun' | 'done';
 
 /** 雙手機模式：起跑手機（A）。發口令、鳴槍、（選用）用相機量反應時間。也是時鐘同步的 server。 */
 export function TwoPhoneStart({ onBack }: { onBack(): void }) {
-  useKeepAwake();
   const link = useRef<Link | null>(null);
+  // 螢幕保持亮著，閒置太久才關。這支有人操作或正在跑口令時通知終點手機，兩支一起亮、一起關
+  const idle = useIdleScreen(() => {
+    const l = link.current;
+    if (l?.peer) l.send({ type: 'active' });
+  });
   const motion = useRef(new MotionOnsetDetector());
   const reported = useRef(false);
   const race = useRef<{ id: string; set: number; gun?: number; watchFrom: number } | null>(null);
@@ -28,7 +34,11 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
   const myName = useRef(LanInfo.deviceName()).current;
   const [peer, setPeer] = useState<string | null>(null);
   const [finishReady, setFinishReady] = useState(false);
+  // 終點手機很久沒消息（它的螢幕關了、App 關了）：這時候開始口令也計不到時（設計稿 46）
+  const [finishQuiet, setFinishQuiet] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
+  // 口令進行中到鳴槍後兩秒不關螢幕；之後等成績的期間靠終點手機「正在記錄」的通知保持亮著
+  useIdleBusy('start-sequence', phase === 'marks' || phase === 'set' || phase === 'gun');
   const [lang, setLang] = useState<CommandLang>('zh');
   const [useCam, setUseCam] = useState(true);
   const [speakerDist, setSpeakerDist] = useState(defaultMotionConfig.speakerDistanceM);
@@ -55,7 +65,11 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
     // 讓終點手機搜尋得到這一台
     l.identity = { name: myName, device: 'phone' };
     link.current = l;
+    const quietTimer = setInterval(() => setFinishQuiet(peerQuiet(l.lastHeardAt === null ? null : l.lastHeardAt / 1000, Date.now() / 1000)), 2000);
     const off = l.on((m, from) => {
+      // 終點那邊有動靜（有人操作、正在記錄、傳來成績）：這支也不要因為閒置關螢幕
+      idle.remote();
+      setFinishQuiet(false);
       if (m.type === 'hello') {
         setPeer(from.address);
         l.connect(from.address, from.port);
@@ -66,6 +80,7 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
     return () => {
       alive = false;
       clearInterval(ipTimer);
+      clearInterval(quietTimer);
       off();
       l.close();
     };
@@ -169,7 +184,9 @@ export function TwoPhoneStart({ onBack }: { onBack(): void }) {
     <View style={s.screen}>
       <ScrollView contentContainerStyle={[s.pad, { flexGrow: 1 }]}>
         <Header onBack={onBack} kicker="雙手機 · 起點" title="起跑手機" right={<IconBtn label="設定" glyph="⋯" onPress={() => setShowSettings((v) => !v)} />} />
-        {peer ? (
+        {peer && finishQuiet ? (
+          <PeerQuietBanner title="終點手機沒有回應" text="它的螢幕可能關了。去喚醒它、確認終點線還鎖定著，再開始口令。" />
+        ) : peer ? (
           <View style={s.wrap}>
             <Chip tone="info" dot text={finishReady ? '終點已連線 · 待命中' : '終點已連線'} />
             {history.length ? <Chip text={`第 ${history.length + 1} 趟`} /> : null}

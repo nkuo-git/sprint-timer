@@ -41,6 +41,36 @@ class StartServerTest {
     }
   }
 
+  /** 閒置關螢幕：終點的 active、hello、arm、成績都算「那邊有動靜」；每 8 秒一輪的 ping 和搜尋不算 */
+  @Test
+  fun reportsPeerActivityButNotForClockSync() {
+    server.start()
+    val active = java.util.concurrent.atomic.AtomicInteger()
+    server.listener = object : StartServer.Listener {
+      override fun onPeerActive() {
+        active.incrementAndGet()
+      }
+    }
+    FakeFinish(server.localPort).use { f ->
+      f.sendRaw("""{"type":"discover","id":1,"v":1}""")
+      f.sendRaw("""{"type":"ping","id":1,"t0":1.5}""")
+      f.await(what = "pong") { f.all<Msg.Pong>().firstOrNull() }
+      assertEquals(0, active.get(), "同步和搜尋不算動靜")
+      f.hello()
+      f.await(what = "hello activity") { active.get().takeIf { it == 1 } }
+      // 和手機 App 送出的格式一樣
+      f.sendRaw("""{"type":"active"}""")
+      f.await(what = "active") { active.get().takeIf { it == 2 } }
+      f.send(Msg.Arm("r1"))
+      f.send(Msg.Result("r1", 11.2))
+      f.await(what = "arm + result") { active.get().takeIf { it == 4 } }
+      assertTrue(server.isConnected())
+      // 手錶這邊有動靜時也送得出 active
+      assertTrue(server.send(Msg.Active))
+      f.await(what = "active from watch") { f.all<Msg.Active>().firstOrNull() }
+    }
+  }
+
   /** 終點手機自動搜尋：回 here（帶名字），但這不算連線 */
   @Test
   fun answersDiscoverWithoutConnecting() {

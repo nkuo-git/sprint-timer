@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { useAccount } from '../account/AccountContext';
 import { clockLabel, dayLabel, distanceLabel, initial } from '../records/format';
 import { personalBests, runBests } from '../records/store';
@@ -11,7 +12,7 @@ import { currentVersion } from '../update/updater';
 import { UpdateSheet } from '../update/UpdateBanner';
 import { Avatar, Btn, C, NUM, s } from '../ui/kit';
 
-export type Route = 'home' | 'start' | 'finish' | 'single' | 'run' | 'runDetail' | 'login' | 'account' | 'nickname' | 'history';
+export type Route = 'home' | 'start' | 'finish' | 'single' | 'run' | 'runDetail' | 'login' | 'account' | 'nickname' | 'history' | 'settings';
 
 /** 設計稿「27 首頁：短跑／長跑分頁」（原「16 首頁：帳號入口」分成兩個分頁） */
 export function Home({ go, kind, onKind, openRun }: { go(r: Route): void; kind: Kind; onKind(k: Kind): void; openRun(id: string): void }) {
@@ -55,12 +56,22 @@ export function Home({ go, kind, onKind, openRun }: { go(r: Route): void; kind: 
             <Text style={{ color: C.dim, fontSize: 13, letterSpacing: 1.5 }}>SPRINT TIMER</Text>
             <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>跑步計時</Text>
           </View>
+          <View style={[s.row, { gap: 8, flexShrink: 1 }]}>
+          {/* 設計稿 43：設定鈕，不用登入也看得到 */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="設定"
+            onPress={() => go('settings')}
+            style={({ pressed }) => [{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.75 }]}
+          >
+            <GearIcon />
+          </Pressable>
           {uid ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`帳號：${account.nickname ?? account.user?.email}`}
               onPress={() => go('account')}
-              style={({ pressed }) => [s.row, { minHeight: 48, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, paddingLeft: 6, paddingRight: 14, maxWidth: 170 }, pressed && { opacity: 0.75 }]}
+              style={({ pressed }) => [s.row, { minHeight: 48, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, paddingLeft: 6, paddingRight: 14, maxWidth: 150, flexShrink: 1 }, pressed && { opacity: 0.75 }]}
             >
               <Avatar label={initial(account.nickname)} size={36} tone="me" />
               <Text style={{ color: C.text, fontSize: 15, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
@@ -76,6 +87,7 @@ export function Home({ go, kind, onKind, openRun }: { go(r: Route): void; kind: 
               <Text style={{ color: C.infoText, fontSize: 15, fontWeight: '700' }}>登入</Text>
             </Pressable>
           ) : null}
+          </View>
         </View>
 
         <KindTabs value={kind} onChange={onKind} icons />
@@ -201,6 +213,15 @@ export function Home({ go, kind, onKind, openRun }: { go(r: Route): void; kind: 
       </ScrollView>
       <UpdateSheet />
     </View>
+  );
+}
+
+function GearIcon() {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={C.text} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx={12} cy={12} r={3} />
+      <Path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </Svg>
   );
 }
 
