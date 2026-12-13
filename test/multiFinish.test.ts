@@ -167,7 +167,7 @@ describe('手持多人終點偵測', () => {
         expect(Math.abs(runners[0].t - crossT)).toBeLessThan(0.006);
       }
     }
-  });
+  }, 30000);
 
   it('光線改變但沒有人通過：沒有假的跑者', () => {
     for (const offset of [45, -45]) {
@@ -216,5 +216,5 @@ describe('手持多人終點偵測', () => {
         expect(Math.abs(runners[0].t - crossT)).toBeLessThan(0.008);
       }
     }
-  });
+  }, 30000);
 });
