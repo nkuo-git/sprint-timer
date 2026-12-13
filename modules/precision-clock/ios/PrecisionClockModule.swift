@@ -23,6 +23,11 @@ public class PrecisionClockModule: Module {
       return "host"
     }
 
+    // iOS 的影格時間就是 host time，不需要修正
+    Function("monotonicOffset") { () -> Double in
+      return 0
+    }
+
     AsyncFunction("prepareAudio") { () throws -> [String: Double] in
       let session = AVAudioSession.sharedInstance()
       // playAndRecord + defaultToSpeaker：和相機同時使用時不會被打斷，且從外放喇叭出聲

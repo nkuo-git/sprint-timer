@@ -4,6 +4,8 @@ import { Camera, useCameraDevice, useFrameOutput } from 'react-native-vision-cam
 import { createSynchronizable, scheduleOnRN } from 'react-native-worklets';
 import { createEngine, engineArm, engineStep, engineStop, engineTap, type EngineState, type FinishEvent } from '../core/multiFinish';
 import { PrecisionClock } from '../../modules/precision-clock';
+import { createDeviceFrameClock } from './deviceFrameClock';
+import { frameSeconds, type FrameClockMode } from './frameClock';
 import { viewToFrame, type ResizeMode } from './mapping';
 
 /**
@@ -27,8 +29,13 @@ export interface MultiTelemetry {
   /** 影格尺寸（已轉正），換算座標用 */
   frameW: number;
   frameH: number;
-  /** 影格時間戳和 PrecisionClock.now() 的差（秒），應在 0–0.3 之間 */
+  /**
+   * 影格時間（已換到 PrecisionClock 時基）和 now() 的差（秒），應在 0–0.3 之間。
+   * 時基對不上、只能估計時（clock = 'estimated'）回報的是沒修正的原始差值，讓畫面顯示警告。
+   */
   lag: number;
+  /** 影格時間怎麼對到 PrecisionClock：見 FrameClock */
+  clock: FrameClockMode;
 }
 
 interface Props {
@@ -55,6 +62,9 @@ export const MultiFinishCamera = forwardRef<MultiFinishHandle, Props>(function M
   const cmd = useMemo(() => createSynchronizable(0), []);
   const tapX = useMemo(() => createSynchronizable(0.5), []);
   const tapY = useMemo(() => createSynchronizable(0.5), []);
+  // 影格時間 + timeOffset = PrecisionClock 時基（由 JS 這邊的 FrameClock 決定，見 frameClock.ts）
+  const timeOffset = useMemo(() => createSynchronizable(0), []);
+  const clock = useMemo(createDeviceFrameClock, []);
   const seq = useRef(1);
   const view = useRef({ w: 0, h: 0 });
   const frameSize = useRef({ w: 0, h: 0 });
@@ -71,12 +81,18 @@ export const MultiFinishCamera = forwardRef<MultiFinishHandle, Props>(function M
   };
   useImperativeHandle(ref, () => ({ tap, arm: () => send(CMD_ARM), stop: () => send(CMD_STOP) }));
 
+  /** frameT：影格時間（秒，相機自己的時基，還沒加 timeOffset） */
   const handleTelemetry = (fps: number, frameT: number, w: number, h: number) => {
     if (frameSize.current.w !== w || frameSize.current.h !== h) {
       frameSize.current = { w, h };
       setTick((x) => x + 1);
     }
-    onTelemetry?.({ fps, frameW: w, frameH: h, lag: PrecisionClock.now() - frameT });
+    const now = PrecisionClock.now();
+    const before = clock.offset;
+    clock.observe(frameT, now);
+    if (clock.offset !== before) timeOffset.setBlocking(clock.offset);
+    const lag = clock.mode === 'estimated' ? now - frameT : now - clock.toClock(frameT);
+    onTelemetry?.({ fps, frameW: w, frameH: h, lag, clock: clock.mode });
   };
 
   const frameOutput = useFrameOutput({
@@ -91,7 +107,9 @@ export const MultiFinishCamera = forwardRef<MultiFinishHandle, Props>(function M
       if (!g.__mfEngine) g.__mfEngine = createEngine();
       const eng = g.__mfEngine as EngineState;
       const yPlane = frame.getPlanes()[0];
-      const t = frame.timestamp;
+      // Android 的 frame.timestamp 是奈秒、時基也不一定和 PrecisionClock 相同：先換成同時基的秒
+      const tCam = frameSeconds(frame.timestamp);
+      const t = tCam + timeOffset.getDirty();
       const f = { t, width: yPlane.width, height: yPlane.height, stride: yPlane.bytesPerRow, luma: new Uint8Array(yPlane.getPixelBuffer()) };
       const c = cmd.getDirty();
       if (c !== g.__mfCmd) {
@@ -106,9 +124,12 @@ export const MultiFinishCamera = forwardRef<MultiFinishHandle, Props>(function M
       const h = f.height;
       frame.dispose();
       for (let i = 0; i < evs.length; i++) scheduleOnRN(onEvent, evs[i]);
-      if (!(t - (g.__mfTel ?? 0) < 0.5)) {
-        g.__mfTel = t;
-        scheduleOnRN(handleTelemetry, 1 / eng.dt, t, w, h);
+      // 剛開相機的前幾格每格都回報（JS 要靠它們對時），之後每 0.5 秒一次
+      const nTel = (g.__mfTelN ?? 0) + 1;
+      g.__mfTelN = nTel;
+      if (nTel <= 16 || !(tCam - (g.__mfTel ?? 0) < 0.5)) {
+        g.__mfTel = tCam;
+        scheduleOnRN(handleTelemetry, eng.dt > 0 ? 1 / eng.dt : 0, tCam, w, h);
       }
     },
   });

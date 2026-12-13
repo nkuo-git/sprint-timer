@@ -33,6 +33,11 @@ export interface SceneOpts {
   shakeY?: number;
   runners?: Runner[];
   seed?: number;
+  /**
+   * 每一格畫完之後再加工（整張影像），用來模擬光線、曝光變化、影子、放在線旁的東西。
+   * shift 是這一格的手晃位移：世界座標 (x, y) 在影格的 (x − dx, y − dy)。
+   */
+  post?(luma: Uint8Array, t: number, shift: { dx: number; dy: number }, W: number, H: number): void;
 }
 
 export interface Scene {
@@ -135,6 +140,7 @@ export function makeScene(o: SceneOpts): Scene {
       rect(front + dir * h * 0.2, front + dir * h * 0.08, top + h * 0.75, top + h, val); // 前腿小腿
       rect(front - dir * tw * 0.5, front - dir * tw * 1.6, top + h * 0.52, top + h * 0.95, val); // 後腿
     }
+    o.post?.(luma, t, { dx, dy }, W, H);
     frames.push({ t, width: W, height: H, stride: W, luma });
   }
   return { frames, shift, lineXAt, W, H, trackTop, trackBot };

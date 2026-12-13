@@ -34,6 +34,11 @@ export interface LineState {
   inliers: number;
   /** x0 每格的移動量（px/格），遮蔽時外推用 */
   vx: number;
+  /**
+   * 這一格重新看到線時，實際位置和外推位置差多少（px）；沒有中斷過就是 0。
+   * 差很多表示中斷期間的外推是錯的（手晃太快跟丟了，不是被跑者擋住）。
+   */
+  jump: number;
   // 暫存陣列（避免每格配置記憶體）
   sy: Float64Array;
   sx: Float64Array;
@@ -266,6 +271,7 @@ export function detectLine(luma: Uint8Array, stride: number, W: number, H: numbe
     lostFrames: 0,
     inliers: fit[2],
     vx: 0,
+    jump: 0,
     sy: new Float64Array(TRACK_ROWS),
     sx: new Float64Array(TRACK_ROWS),
     sk: new Uint8Array(TRACK_ROWS),
@@ -290,15 +296,21 @@ export function lineTiltDeg(st: LineState): number {
 /**
  * 每一格呼叫：在上一格位置附近重新找線。回傳這一格是否有實際看到線。
  */
-export function trackLine(st: LineState, luma: Uint8Array, stride: number, W: number, H: number): boolean {
+export function trackLine(st: LineState, luma: Uint8Array, stride: number, W: number, H: number, dt = 1 / 240): boolean {
   'worklet';
   const out = [0, 0, 0];
   const span = st.yBot - st.yTop;
-  let S = Math.max(6, W * 0.014);
+  // dt：影格間隔（秒）。手晃的速度是固定的，影格率越低每格之間位移越大，
+  // 所以搜尋範圍（60fps 以下）和遮蔽時每格的修正上限都跟著放大
+  const searchScale = dt > 1 / 24 ? 2.5 : dt > 1 / 60 ? dt * 60 : 1;
+  let S = Math.max(6, W * 0.014) * searchScale;
   if (st.lostFrames > 0) S *= 1 + Math.min(st.lostFrames, 6) * 0.5;
   const x0p = st.x0 + st.vx;
   const minR = st.contrast * 0.35;
-  const minLevel = st.level - st.contrast * 0.5;
+  // 線的亮度下限：平常嚴格（腿中間露出的跑道沒有線那麼亮）。
+  // 但光線突然變暗時線本身也會低於下限，那樣就永遠找不回來，所以連續找不到一陣子之後逐漸放寬
+  const relax = st.lostFrames > 8 ? (st.lostFrames - 8) * 0.05 : 0;
+  const minLevel = st.level - st.contrast * (0.5 + relax);
   let lev = 0;
   let n = 0;
   for (let i = 0; i < TRACK_ROWS; i++) {
@@ -320,14 +332,16 @@ export function trackLine(st: LineState, luma: Uint8Array, stride: number, W: nu
   let fit: number[] | null = null;
   if (n >= need) {
     fit = fitLine(st.sy, st.sx, n, st.y0, st.sk, 2, NaN);
-    // 看得到的部分太短（其他被跑者遮住）時斜率不可靠：沿用舊斜率，只更新位置
-    if (fit && fit[3] < span * 0.35) fit = fitLine(st.sy, st.sx, n, st.y0, st.sk, 2, st.slope);
+    // 線被跑者遮住一部分時斜率不可靠（看得到的那一段太短，或邊緣被身體蓋到）：沿用舊斜率，只更新位置。
+    // 斜率只要錯一點點，離線比較遠的地方（取樣範圍最上面）就會差好幾 px。
+    if (fit && (fit[3] < span * 0.35 || fit[2] < TRACK_ROWS * 0.6)) fit = fitLine(st.sy, st.sx, n, st.y0, st.sk, 2, st.slope);
   }
   if (fit && fit[2] >= need) {
     const partial = fit[2] < TRACK_ROWS * 0.6;
     if (partial) {
-      // 只看到一部分線（其他被跑者擋住）：這種時候的量測比較不可靠，每格最多修正 1.5px
-      const lim = 1.5;
+      // 只看到一部分線（其他被跑者擋住）：這種時候的量測比較不可靠，限制修正的速度
+      //（240fps 時每格最多 1.5px，影格率低時等比例放大）
+      const lim = 1.5 * (dt > 1 / 30 ? 8 : dt > 1 / 240 ? dt * 240 : 1);
       const d = fit[0] - x0p;
       if (d > lim) fit[0] = x0p + lim;
       else if (d < -lim) fit[0] = x0p - lim;
@@ -340,6 +354,7 @@ export function trackLine(st: LineState, luma: Uint8Array, stride: number, W: nu
       }
     }
     const dv = fit[0] - st.x0;
+    st.jump = st.lostFrames > 0 ? fit[0] - x0p : 0;
     let vx = st.lostFrames > 0 ? 0 : st.vx * 0.5 + dv * 0.5;
     if (vx > S) vx = S;
     if (vx < -S) vx = -S;
@@ -353,6 +368,7 @@ export function trackLine(st: LineState, luma: Uint8Array, stride: number, W: nu
     return true;
   }
   // 沒看到線：照原本的移動速度外推，速度逐格衰減
+  st.jump = 0;
   st.x0 += st.vx;
   st.vx *= 0.8;
   st.inliers = 0;
