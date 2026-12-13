@@ -410,52 +410,6 @@ function sampleProfile(eng: EngineState, luma: Uint8Array, stride: number, dyInt
   }
 }
 
-/** 設定 patch 幾何（點擊辨識到線之後） */
-function setupGeometry(eng: EngineState, luma: Uint8Array, stride: number): void {
-  'worklet';
-  const l = eng.line!;
-  const c = eng.cfg;
-  // 取樣寬度依影格率決定（見 MultiConfig.maxCols）
-  const dt = eng.dt === eng.dt ? eng.dt : 1 / 30;
-  const minHalf = ((c.cols - 1) / 2) * c.colStep;
-  let half = eng.W * 0.35 * dt * 30;
-  if (half > eng.W * 0.35) half = eng.W * 0.35;
-  if (half < minHalf) half = minHalf;
-  const maxSide = (c.maxCols - 1) / 2;
-  const step = Math.max(c.colStep, Math.ceil(half / maxSide));
-  const side = Math.min(maxSide, Math.ceil(half / step));
-  const M = 2 * side + 1;
-  eng.step = step;
-  eng.mid = side;
-  if (M !== eng.M) {
-    const N = eng.N;
-    eng.M = M;
-    eng.mn = new Float32Array(N * M);
-    eng.mx = new Float32Array(N * M);
-    eng.cur = new Float32Array(N * M);
-    eng.fg = new Uint8Array(N * M);
-    eng.fgSince = new Float64Array(N * M);
-  }
-  const span = l.yBot - l.yTop;
-  const top = Math.max(0, l.yTop - span * eng.cfg.aboveFactor);
-  const bot = Math.min(eng.H - 2, l.yBot + span * 0.04);
-  eng.yA = top;
-  eng.pitch = (bot - top) / (eng.N - 1);
-  eng.yTop0 = l.yTop;
-  eng.yBot0 = l.yBot;
-  eng.dy = 0;
-  // 線本身佔的欄數（單側）。量得到線寬就用線寬（多留 2px）：這個範圍的邊界如果剛好落在線的邊緣上，
-  // 手一晃邊緣那一欄就忽亮忽暗，會被當成「線兩側都有東西」而提早觸發
-  const halfW = l.w > 0 ? l.w * 0.5 + 2 : l.h * 0.5 + 1;
-  eng.lineHalfCols = Math.max(1, Math.ceil(halfW / step));
-  eng.profN = Math.max(8, Math.floor(bot - top));
-  // 兩條輪廓要離得夠開：慢慢通過的近道跑者很寬，離線太近的話兩條會同時被他擋住，上下對位就會亂掉
-  eng.profOff = Math.max(side * step, Math.round(eng.W * 0.3));
-  eng.profRef = new Float32Array(eng.profN * 2);
-  sampleProfile(eng, luma, stride, 0, 0, eng.profRef);
-  setupHorizontal(eng, luma, stride);
-}
-
 /**
  * 兩組一維亮度輪廓（各 2 條）的最佳位移。ref 每條 P 點；cur 每條 P + 2R 點，第 R 點對應 ref 的第 0 點。
  * 逐一比對 ±R 的位移（差異有上限，被跑者擋住的點影響有限），再用拋物線取次像素。
@@ -633,6 +587,56 @@ function setupHorizontal(eng: EngineState, luma: Uint8Array, stride: number): vo
   eng.hN = 2 * half + 1;
   eng.hRef = new Float32Array(eng.hN * 2);
   sampleRows(eng, luma, stride, 0, 0, eng.hRef);
+}
+
+// 注意順序：worklets 的 Babel plugin 會把每個 'worklet' 函式改寫成 const，並在「定義當下」抓住它用到的其他函式。
+// 所以被呼叫的函式一定要寫在呼叫它的函式「前面」：寫在後面的話，打包後抓到的是 undefined，
+// 在手機的相機執行緒上一呼叫就中斷（Node 測試沒有經過這個 plugin，函式宣告會提升，測不出來）。
+// setupGeometry 用到 setupHorizontal，所以放在它後面。test/workletBuild.test.ts 會檢查這件事。
+/** 設定 patch 幾何（點擊辨識到線之後） */
+function setupGeometry(eng: EngineState, luma: Uint8Array, stride: number): void {
+  'worklet';
+  const l = eng.line!;
+  const c = eng.cfg;
+  // 取樣寬度依影格率決定（見 MultiConfig.maxCols）
+  const dt = eng.dt === eng.dt ? eng.dt : 1 / 30;
+  const minHalf = ((c.cols - 1) / 2) * c.colStep;
+  let half = eng.W * 0.35 * dt * 30;
+  if (half > eng.W * 0.35) half = eng.W * 0.35;
+  if (half < minHalf) half = minHalf;
+  const maxSide = (c.maxCols - 1) / 2;
+  const step = Math.max(c.colStep, Math.ceil(half / maxSide));
+  const side = Math.min(maxSide, Math.ceil(half / step));
+  const M = 2 * side + 1;
+  eng.step = step;
+  eng.mid = side;
+  if (M !== eng.M) {
+    const N = eng.N;
+    eng.M = M;
+    eng.mn = new Float32Array(N * M);
+    eng.mx = new Float32Array(N * M);
+    eng.cur = new Float32Array(N * M);
+    eng.fg = new Uint8Array(N * M);
+    eng.fgSince = new Float64Array(N * M);
+  }
+  const span = l.yBot - l.yTop;
+  const top = Math.max(0, l.yTop - span * eng.cfg.aboveFactor);
+  const bot = Math.min(eng.H - 2, l.yBot + span * 0.04);
+  eng.yA = top;
+  eng.pitch = (bot - top) / (eng.N - 1);
+  eng.yTop0 = l.yTop;
+  eng.yBot0 = l.yBot;
+  eng.dy = 0;
+  // 線本身佔的欄數（單側）。量得到線寬就用線寬（多留 2px）：這個範圍的邊界如果剛好落在線的邊緣上，
+  // 手一晃邊緣那一欄就忽亮忽暗，會被當成「線兩側都有東西」而提早觸發
+  const halfW = l.w > 0 ? l.w * 0.5 + 2 : l.h * 0.5 + 1;
+  eng.lineHalfCols = Math.max(1, Math.ceil(halfW / step));
+  eng.profN = Math.max(8, Math.floor(bot - top));
+  // 兩條輪廓要離得夠開：慢慢通過的近道跑者很寬，離線太近的話兩條會同時被他擋住，上下對位就會亂掉
+  eng.profOff = Math.max(side * step, Math.round(eng.W * 0.3));
+  eng.profRef = new Float32Array(eng.profN * 2);
+  sampleProfile(eng, luma, stride, 0, 0, eng.profRef);
+  setupHorizontal(eng, luma, stride);
 }
 
 /** 估計背景相對於點擊當下的左右位移（eng.dxH）。eng.hOk：這一格有沒有量到 */

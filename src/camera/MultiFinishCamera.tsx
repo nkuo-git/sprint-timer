@@ -46,6 +46,10 @@ interface Props {
   tapToSetLine?: boolean;
   onEvent(e: FinishEvent): void;
   onTelemetry?(t: MultiTelemetry): void;
+  /** 使用者點了畫面、點擊已送給辨識程式（診斷用：有送出卻沒有 'line' 事件回來 = 相機執行緒出事了） */
+  onTap?(): void;
+  /** 相機執行緒上的辨識程式丟出例外（每秒最多回報一次）。正常不會發生；發生時畫面要讓人看得到 */
+  onError?(message: string): void;
   children?: React.ReactNode;
 }
 
@@ -54,7 +58,7 @@ const CMD_ARM = 2;
 const CMD_STOP = 3;
 
 export const MultiFinishCamera = forwardRef<MultiFinishHandle, Props>(function MultiFinishCamera(
-  { targetFps, torch, resizeMode = 'cover', tapToSetLine = true, onEvent, onTelemetry, children },
+  { targetFps, torch, resizeMode = 'cover', tapToSetLine = true, onEvent, onTelemetry, onTap, onError, children },
   ref,
 ) {
   const device = useCameraDevice('back');
@@ -95,6 +99,8 @@ export const MultiFinishCamera = forwardRef<MultiFinishHandle, Props>(function M
     onTelemetry?.({ fps, frameW: w, frameH: h, lag, clock: clock.mode });
   };
 
+  const handleError = (message: string) => onError?.(message);
+
   const frameOutput = useFrameOutput({
     pixelFormat: 'yuv',
     // 影格實體轉正：畫面座標 = 影格座標
@@ -103,33 +109,49 @@ export const MultiFinishCamera = forwardRef<MultiFinishHandle, Props>(function M
     dropFramesWhileBusy: true,
     onFrame(frame) {
       'worklet';
-      const g = globalThis as any;
-      if (!g.__mfEngine) g.__mfEngine = createEngine();
-      const eng = g.__mfEngine as EngineState;
-      const yPlane = frame.getPlanes()[0];
-      // Android 的 frame.timestamp 是奈秒、時基也不一定和 PrecisionClock 相同：先換成同時基的秒
-      const tCam = frameSeconds(frame.timestamp);
-      const t = tCam + timeOffset.getDirty();
-      const f = { t, width: yPlane.width, height: yPlane.height, stride: yPlane.bytesPerRow, luma: new Uint8Array(yPlane.getPixelBuffer()) };
-      const c = cmd.getDirty();
-      if (c !== g.__mfCmd) {
-        g.__mfCmd = c;
-        const code = c % 10;
-        if (code === CMD_TAP) engineTap(eng, f, tapX.getDirty(), tapY.getDirty());
-        else if (code === CMD_ARM) engineArm(eng);
-        else if (code === CMD_STOP) engineStop(eng);
-      }
-      const evs = engineStep(eng, f);
-      const w = f.width;
-      const h = f.height;
-      frame.dispose();
-      for (let i = 0; i < evs.length; i++) scheduleOnRN(onEvent, evs[i]);
-      // 剛開相機的前幾格每格都回報（JS 要靠它們對時），之後每 0.5 秒一次
-      const nTel = (g.__mfTelN ?? 0) + 1;
-      g.__mfTelN = nTel;
-      if (nTel <= 16 || !(tCam - (g.__mfTel ?? 0) < 0.5)) {
-        g.__mfTel = tCam;
-        scheduleOnRN(handleTelemetry, eng.dt > 0 ? 1 / eng.dt : 0, tCam, w, h);
+      // 辨識程式如果丟例外，原本什麼都看不到（畫面只是沒反應）：接住、回報給畫面，影格也一定要釋放
+      let disposed = false;
+      try {
+        const g = globalThis as any;
+        if (!g.__mfEngine) g.__mfEngine = createEngine();
+        const eng = g.__mfEngine as EngineState;
+        const yPlane = frame.getPlanes()[0];
+        // Android 的 frame.timestamp 是奈秒、時基也不一定和 PrecisionClock 相同：先換成同時基的秒
+        const tCam = frameSeconds(frame.timestamp);
+        const t = tCam + timeOffset.getDirty();
+        const f = { t, width: yPlane.width, height: yPlane.height, stride: yPlane.bytesPerRow, luma: new Uint8Array(yPlane.getPixelBuffer()) };
+        const c = cmd.getDirty();
+        if (c !== g.__mfCmd) {
+          g.__mfCmd = c;
+          const code = c % 10;
+          if (code === CMD_TAP) engineTap(eng, f, tapX.getDirty(), tapY.getDirty());
+          else if (code === CMD_ARM) engineArm(eng);
+          else if (code === CMD_STOP) engineStop(eng);
+        }
+        const evs = engineStep(eng, f);
+        const w = f.width;
+        const h = f.height;
+        disposed = true;
+        frame.dispose();
+        for (let i = 0; i < evs.length; i++) scheduleOnRN(onEvent, evs[i]);
+        // 剛開相機的前幾格每格都回報（JS 要靠它們對時），之後每 0.5 秒一次
+        const nTel = (g.__mfTelN ?? 0) + 1;
+        g.__mfTelN = nTel;
+        if (nTel <= 16 || !(tCam - (g.__mfTel ?? 0) < 0.5)) {
+          g.__mfTel = tCam;
+          scheduleOnRN(handleTelemetry, eng.dt > 0 ? 1 / eng.dt : 0, tCam, w, h);
+        }
+      } catch (e) {
+        const g = globalThis as any;
+        const now = Date.now();
+        if (!(now - (g.__mfErrAt ?? 0) < 1000)) {
+          g.__mfErrAt = now;
+          const err = e as { message?: unknown; stack?: unknown } | null;
+          const msg = String(err && err.message ? err.message : e);
+          const where = err && typeof err.stack === 'string' ? err.stack.split('\n')[1] ?? '' : '';
+          scheduleOnRN(handleError, (msg + ' ' + where.trim()).slice(0, 160));
+        }
+        if (!disposed) frame.dispose();
       }
     },
   });
@@ -157,7 +179,10 @@ export const MultiFinishCamera = forwardRef<MultiFinishHandle, Props>(function M
           const fs = frameSize.current;
           if (!fs.w || !view.current.w) return;
           const p = viewToFrame(e.nativeEvent.locationX, e.nativeEvent.locationY, view.current.w, view.current.h, fs.w, fs.h, resizeMode);
-          if (p) tap(p.x, p.y);
+          if (p) {
+            tap(p.x, p.y);
+            onTap?.();
+          }
         }}
       />
       {children}

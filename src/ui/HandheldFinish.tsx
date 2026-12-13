@@ -78,6 +78,8 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
   const [tapMissed, setTapMissed] = useState(false);
   // 最近一次點擊的診斷資料（畫面最下面那一行小字）
   const [diag, setDiag] = useState<LineDiag | null>(null);
+  const [sentTaps, setSentTaps] = useState(0);
+  const [camError, setCamError] = useState('');
 
   const line = session.line;
   const locked = !!line?.locked;
@@ -173,7 +175,7 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
   return (
     <View style={[s.screen, { backgroundColor: '#000' }]}>
       <View style={{ flex: 1 }}>
-        <MultiFinishCamera ref={cam} targetFps={fps} torch={torch} resizeMode="cover" tapToSetLine={!armed && !arming} onEvent={handleEvent} onTelemetry={setTele}>
+        <MultiFinishCamera ref={cam} targetFps={fps} torch={torch} resizeMode="cover" tapToSetLine={!armed && !arming} onEvent={handleEvent} onTelemetry={setTele} onTap={() => setSentTaps((n) => n + 1)} onError={setCamError}>
           <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
             {zone}
             {lineBox}
@@ -268,7 +270,7 @@ export const HandheldFinish = forwardRef<HandheldHandle, Props>(function Handhel
                 </View>
                 {aim !== 'tap' ? <AimChecklist checks={guide.checks} /> : null}
                 {aim === 'miss' ? <Btn kind="ghost" title="看看怎麼拍" onPress={help.open} textStyle={{ fontSize: 16, fontWeight: '500' }} /> : null}
-                {tele ? <Text style={{ color: C.faint, fontSize: 12, lineHeight: 18, fontVariant: ['tabular-nums'] }}>{aimDiagText(tele.frameW, tele.frameH, line, diag, MIN_CONTRAST)}</Text> : null}
+                {tele ? <Text style={{ color: C.faint, fontSize: 12, lineHeight: 18, fontVariant: ['tabular-nums'] }}>{aimDiagText(tele.frameW, tele.frameH, line, diag, MIN_CONTRAST, sentTaps, camError)}</Text> : null}
               </>
             )}
             {idleControls(locked)}

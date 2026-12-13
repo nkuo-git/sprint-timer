@@ -99,4 +99,10 @@ describe('診斷小字（設計稿 40 最下面一行）', () => {
     expect(aimDiagText(720, 1280, line, { tapX: 0.5, tapY: 0.5, contrast: 120, width: 12, taps: 1 }, 14)).toBe('診斷：影格 720×1280 · 線寬 12px · 看得到 96%');
     expect(aimDiagText(720, 1280, line, { tapX: 0.5, tapY: 0.5, contrast: 120, width: 0, taps: 1 }, 14)).toBe('診斷：影格 720×1280 · 細線 · 看得到 96%');
   });
+
+  it('點擊送出去了但辨識程式沒回應、辨識程式出錯', () => {
+    expect(aimDiagText(720, 1280, null, null, 14, 3)).toBe('診斷：影格 720×1280 · 點了 3 次，辨識程式只回應 0 次');
+    expect(aimDiagText(720, 1280, null, { tapX: 0.4, tapY: 0.5, contrast: 9, width: 0, taps: 1 }, 14, 2)).toBe('診斷：影格 720×1280 · 點了 2 次，辨識程式只回應 1 次');
+    expect(aimDiagText(720, 1280, null, null, 14, 1, 'undefined is not a function')).toBe('診斷：影格 720×1280 · 辨識程式出錯：undefined is not a function');
+  });
 });
