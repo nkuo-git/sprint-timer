@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>44 設定：閒置多久關閉螢幕</title>
+<!-- 設計稿畫面 44（390×844）。靜態快照，直接用瀏覽器打開。可切換的其他狀態在 ../source/Settings.dc.html -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</head>
+<body>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(14, 17, 22); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; display: flex; flex-direction: column; padding: 56px 20px 28px; gap: 18px;">
+  <header style="display: flex; align-items: center; gap: 12px;">
+    <a href="HomeSettings.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 14px; background: rgb(24, 28, 35); border: 1px solid rgb(42, 48, 58); color: rgb(242, 244, 247); display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <h1 style="margin: 0px; font-size: 20px; font-weight: 700;">設定</h1>
+  </header>
+
+  <section aria-label="螢幕與省電" style="background: rgb(24, 28, 35); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF7A3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+      <span style="font-size: 20px; font-weight: 700;">閒置時關閉螢幕</span>
+    </div>
+    <p style="margin: 0px; font-size: 15px; color: rgb(197, 203, 212); line-height: 1.6;">計時畫面沒有在計時、也沒有人操作，超過這個時間就關閉螢幕省電。</p>
+    <div role="radiogroup" aria-label="閒置多久關閉螢幕" style="display: grid; grid-template-columns: repeat(5, minmax(0px, 1fr)); gap: 6px;">
+        <button role="radio" aria-checked="false" style="min-height: 56px; padding: 0px; border: 1px solid rgb(42, 48, 58); border-radius: 12px; background: rgb(35, 40, 51); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; font-size: 16px; font-weight: 700;">1 分</button>
+        <button role="radio" aria-checked="true" style="min-height: 56px; padding: 0px; border: 1px solid rgb(255, 122, 61); border-radius: 12px; background: rgb(255, 122, 61); color: rgb(14, 17, 22); font-family: &quot;Noto Sans TC&quot;, sans-serif; font-size: 16px; font-weight: 700;">3 分</button>
+        <button role="radio" aria-checked="false" style="min-height: 56px; padding: 0px; border: 1px solid rgb(42, 48, 58); border-radius: 12px; background: rgb(35, 40, 51); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; font-size: 16px; font-weight: 700;">5 分</button>
+        <button role="radio" aria-checked="false" style="min-height: 56px; padding: 0px; border: 1px solid rgb(42, 48, 58); border-radius: 12px; background: rgb(35, 40, 51); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; font-size: 16px; font-weight: 700;">10 分</button>
+        <button role="radio" aria-checked="false" style="min-height: 56px; padding: 0px; border: 1px solid rgb(42, 48, 58); border-radius: 12px; background: rgb(35, 40, 51); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; font-size: 16px; font-weight: 700;">不關閉</button>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid rgb(42, 48, 58); padding-top: 14px;">
+      <span style="font-size: 15px; color: rgb(197, 203, 212);">閒置超過這個時間就關閉螢幕</span>
+      <span style="font-family: &quot;Space Grotesk&quot;, sans-serif; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(242, 244, 247); white-space: nowrap;">3 分鐘</span>
+    </div>
+  </section>
+
+  <section aria-label="什麼時候不會關" style="background: rgb(18, 38, 58); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;">
+    <span style="font-size: 16px; font-weight: 700; color: rgb(140, 203, 255);">這些時候螢幕不會關</span>
+    <ul style="margin: 0px; padding: 0px 0px 0px 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: rgb(197, 223, 247); line-height: 1.55;">
+      <li>口令進行中、計時中、等成績回傳時</li>
+      <li>有人碰螢幕</li>
+      <li>連線中的另一支手機或手錶有人操作（兩支一起保持亮著）</li>
+    </ul>
+  </section>
+
+  <p style="margin: 0px; font-size: 13px; color: rgb(163, 171, 184); line-height: 1.6;">關閉前 30 秒會先倒數提醒。螢幕關閉後按電源鍵喚醒，會回到原本的畫面。</p>
+  <p style="margin: 0px; font-size: 13px; color: rgb(163, 171, 184); line-height: 1.6;">只影響起點、終點、單手機這三個計時畫面，其他畫面和長跑照手機本身的設定。手機系統的螢幕逾時比這裡長的話，以系統的時間為準。</p></div>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>多人成績</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E1116; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; padding: 56px 20px 28px; gap: 14px">
+  <header style="display: flex; align-items: center; justify-content: space-between">
+    <a href="Main.dc.html" aria-label="回首頁" style="width: 48px; height: 48px; border-radius: 14px; background: #181C23; border: 1px solid #2A303A; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <div style="display: flex; flex-direction: column; align-items: center">
+      <span style="font-size: 18px; font-weight: 700">第 3 趟成績</span>
+      <span style="font-size: 13px; color: #A3ABB8">100m · {{count}} 位跑者 · 手持</span>
+    </div>
+    <button aria-label="分享成績" style="width: 48px; height: 48px; border-radius: 14px; background: #181C23; border: 1px solid #2A303A; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 8l5-5 5 5"></path><path d="M5 14v6h14v-6"></path></svg>
+    </button>
+  </header>
+
+  <section aria-label="終點照片" style="display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <span style="font-size: 15px; font-weight: 700; color: #C5CBD4">終點照片</span>
+      <span style="font-size: 13px; color: #A3ABB8">橫軸是時間，越左邊越早到</span>
+    </div>
+    <div role="img" aria-label="終點照片（示意）：每位跑者通過終點線的瞬間，依時間排開" style="position: relative; width: 350px; height: 150px; border-radius: 14px; overflow: hidden; background: #A9533F; border: {{stripBorder}}">
+      <div style="position: absolute; left: 0; top: 0; width: 350px; height: 44px; background: #7C93A8"></div>
+      <div style="position: absolute; left: 0; top: 44px; width: 350px; height: 18px; background: #4C6148"></div>
+
+      <div style="position: absolute; left: 44px; top: 30px; width: 16px; height: 16px; border-radius: 8px; background: #2B2622"></div>
+      <div style="position: absolute; left: 38px; top: 46px; width: 30px; height: 46px; border-radius: 8px; background: #1F3B73"></div>
+      <div style="position: absolute; left: 122px; top: 48px; width: 16px; height: 16px; border-radius: 8px; background: #2B2622"></div>
+      <div style="position: absolute; left: 116px; top: 64px; width: 30px; height: 46px; border-radius: 8px; background: #D9C34A"></div>
+      <div style="position: absolute; left: 246px; top: 62px; width: 16px; height: 16px; border-radius: 8px; background: #2B2622"></div>
+      <div style="position: absolute; left: 240px; top: 78px; width: 30px; height: 46px; border-radius: 8px; background: #2E7D5B"></div>
+      <sc-if value="{{showFourth}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; left: 258px; top: 38px; width: 16px; height: 16px; border-radius: 8px; background: #2B2622"></div>
+        <div style="position: absolute; left: 254px; top: 54px; width: 30px; height: 40px; border-radius: 8px; background: #B8552F"></div>
+      </sc-if>
+
+      <sc-for list="{{marks}}" as="m" hint-placeholder-count="3">
+        <div style="position: absolute; left: {{m.x}}px; top: 0; width: 2px; height: 150px; background: {{m.color}}"></div>
+        <span style="position: absolute; left: {{m.badgeX}}px; top: 6px; width: 22px; height: 22px; border-radius: 11px; background: {{m.color}}; color: #0E1116; font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{m.n}}</span>
+      </sc-for>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-family: 'Space Grotesk', sans-serif; font-size: 12px; color: #A3ABB8; font-variant-numeric: tabular-nums">
+      <span>10.7</span><span>10.9</span><span>11.1</span><span>11.3</span><span>11.5</span><span>11.7</span>
+    </div>
+  </section>
+
+  <sc-if value="{{isEditing}}" hint-placeholder-val="{{ false }}">
+    <div style="background: #12263A; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px">
+      <span style="font-size: 14px; color: #C5DFF7; line-height: 1.5">點照片上漏掉的跑者來新增，拖曳直線可以微調時間。</span>
+      <button style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #5AB0FF; color: #0E1116; font-family: 'Noto Sans TC', sans-serif; font-size: 15px; font-weight: 700">完成</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{notEditing}}" hint-placeholder-val="{{ true }}">
+    <button style="min-height: 48px; border-radius: 14px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 15px; font-weight: 500">少抓了人？補上或調整</button>
+  </sc-if>
+
+  <section aria-label="跑者成績" style="display: flex; flex-direction: column">
+    <sc-for list="{{runners}}" as="r" hint-placeholder-count="3">
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 72px; border-top: 1px solid #232833">
+        <span style="width: 28px; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; color: {{r.rankColor}}">{{r.n}}</span>
+        <div role="img" aria-label="衝線瞬間（示意）" style="width: 56px; height: 56px; border-radius: 10px; background: #A9533F; position: relative; overflow: hidden; flex-shrink: 0">
+          <div style="position: absolute; left: 0; top: 0; width: 56px; height: 18px; background: #7C93A8"></div>
+          <div style="position: absolute; left: 16px; top: 16px; width: 20px; height: 30px; border-radius: 6px; background: {{r.jersey}}"></div>
+          <div style="position: absolute; left: 34px; top: 0; width: 2px; height: 56px; background: #FF7A3D"></div>
+        </div>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 16px; font-weight: 700; color: {{r.nameColor}}">{{r.name}}</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; color: #A3ABB8; font-variant-numeric: tabular-nums">{{r.raw}} · {{r.gap}}</span>
+        </div>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; color: {{r.timeColor}}">{{r.time}}</span>
+      </div>
+    </sc-for>
+  </section>
+
+  <div style="flex-grow: 1"></div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <button style="min-height: 64px; border-radius: 18px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 17px; font-weight: 700">看錄影</button>
+    <a href="AimLine.dc.html" style="min-height: 64px; border-radius: 18px; background: #FF7A3D; color: #0E1116; font-size: 18px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center">再跑一趟</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["成績","補上漏掉的人"],"default":"成績"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const editing = (this.props.mode ?? '成績') === '補上漏掉的人';
+const base = [
+  { n: 1, x: 70, time: '10.84', raw: '10.837', gap: '第一', name: '跑者 1', jersey: '#1F3B73' },
+  { n: 2, x: 148, time: '11.07', raw: '11.062', gap: '+0.23', name: '跑者 2', jersey: '#D9C34A' },
+  { n: 3, x: 272, time: '11.52', raw: '11.514', gap: '+0.68', name: '跑者 3', jersey: '#2E7D5B' }
+];
+if (editing) {
+  base.push({ n: 4, x: 286, time: '11.56', raw: '11.553', gap: '+0.72 · 手動新增', name: '跑者 4', jersey: '#B8552F', added: true });
+}
+return {
+  isEditing: editing,
+  notEditing: !editing,
+  showFourth: editing,
+  count: base.length,
+  stripBorder: editing ? '2px solid #5AB0FF' : '1px solid #2A303A',
+  marks: base.map((r) => ({ n: r.n, x: r.x, badgeX: r.added ? r.x + 4 : r.x - 24, color: r.added ? '#5AB0FF' : '#FF7A3D' })),
+  runners: base.map((r) => ({
+    n: r.n, time: r.time, raw: r.raw, gap: r.gap, name: r.name + '（點一下取名）', jersey: r.jersey,
+    nameColor: '#C5CBD4',
+    rankColor: r.n === 1 ? '#FF7A3D' : '#A3ABB8',
+    timeColor: r.n === 1 ? '#FF7A3D' : '#F2F4F7'
+  }))
+};
+}
+}
+</script>
+</body>
+</html>

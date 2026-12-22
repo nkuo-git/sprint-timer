@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>手錶：設定（上半）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 384px; height: 384px; box-sizing: border-box; border-radius: 192px; overflow: hidden; position: relative; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 40px 52px; gap: 6px">
+  <svg width="384" height="384" viewBox="0 0 384 384" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+    <path d="M355.1 115.9 A180 180 0 0 1 355.1 268.1" fill="none" stroke="#232833" stroke-width="6" stroke-linecap="round"></path>
+    <path d="M355.1 115.9 A180 180 0 0 1 372 192" fill="none" stroke="#C5CBD4" stroke-width="6" stroke-linecap="round"></path>
+  </svg>
+  <span style="font-size: 22px; color: #A3ABB8">口令語言</span>
+  <div role="group" aria-label="口令語言" style="display: flex; gap: 8px">
+    <button aria-pressed="true" style="width: 132px; min-height: 72px; border: 0; border-radius: 36px; background: #FF7A3D; color: #0E1116; font-family: 'Noto Sans TC', sans-serif; font-size: 26px; font-weight: 900">中文</button>
+    <button aria-pressed="false" style="width: 132px; min-height: 72px; border: 2px solid #2A303A; border-radius: 36px; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 24px; font-weight: 500">English</button>
+  </div>
+  <span style="font-size: 22px; color: #A3ABB8; margin-top: 10px">按開始後倒數</span>
+  <div role="group" aria-label="按開始後倒數" style="display: flex; align-items: center; gap: 14px">
+    <button aria-label="減少" style="width: 76px; height: 76px; border: 2px solid #2A303A; border-radius: 38px; background: #181C23; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+    </button>
+    <span style="min-width: 96px; text-align: center"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 700; font-variant-numeric: tabular-nums">5</span><span style="font-size: 24px; color: #C5CBD4"> 秒</span></span>
+    <button aria-label="增加" style="width: 76px; height: 76px; border: 2px solid #2A303A; border-radius: 38px; background: #181C23; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+    </button>
+  </div>
+  <span style="font-size: 20px; color: #A3ABB8; margin-top: 8px; text-align: center">預備→鳴槍 隨機 1.6–2.6 秒</span>
+  <span style="position: absolute; left: 0; right: 0; bottom: 12px; display: flex; flex-direction: column; align-items: center; color: #A3ABB8; font-size: 18px; line-height: 1.1">
+    螢幕
+    <svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3l7 7 7-7"></path></svg>
+  </span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":384}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

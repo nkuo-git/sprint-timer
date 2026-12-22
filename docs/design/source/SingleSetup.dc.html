@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>單手機模式設定</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E1116; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; padding: 56px 20px 28px; gap: 18px">
+  <header style="display: flex; align-items: center; gap: 12px">
+    <a href="Main.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 14px; background: #181C23; border: 1px solid #2A303A; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <div style="display: flex; flex-direction: column">
+      <span style="font-size: 13px; color: #A3ABB8">單手機 · 放在終點</span>
+      <span style="font-size: 20px; font-weight: 700">起跑設定</span>
+    </div>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 15px; font-weight: 700; color: #C5CBD4">距離</span>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{distances}}" as="d" hint-placeholder-count="4">
+        <button style="min-height: 56px; border-radius: 14px; border: {{d.border}}; background: {{d.bg}}; color: {{d.fg}}; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">{{d.label}}</button>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <label for="temp" style="font-size: 15px; font-weight: 700; color: #C5CBD4">氣溫（用來算音速）</label>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <button aria-label="減 1 度" style="width: 56px; height: 56px; border-radius: 14px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; font-size: 24px">−</button>
+      <input id="temp" value="20 °C" style="flex-grow: 1; min-width: 0; height: 56px; box-sizing: border-box; border-radius: 14px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">
+      <button aria-label="加 1 度" style="width: 56px; height: 56px; border-radius: 14px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; font-size: 24px">+</button>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 15px; font-weight: 700; color: #C5CBD4">起跑訊號</span>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <button style="text-align: left; border-radius: 16px; border: {{soundBorder}}; background: #181C23; color: #F2F4F7; padding: 14px; display: flex; flex-direction: column; gap: 6px; font-family: 'Noto Sans TC', sans-serif">
+        <span style="font-size: 18px; font-weight: 700">槍聲</span>
+        <span style="font-size: 13px; color: #A3ABB8; line-height: 1.5">建議。自動扣除聲音傳到起點的時間</span>
+      </button>
+      <button style="text-align: left; border-radius: 16px; border: {{flashBorder}}; background: #181C23; color: #F2F4F7; padding: 14px; display: flex; flex-direction: column; gap: 6px; font-family: 'Noto Sans TC', sans-serif">
+        <span style="font-size: 18px; font-weight: 700">閃光</span>
+        <span style="font-size: 13px; color: #A3ABB8; line-height: 1.5">備用。手機背面要朝向跑者</span>
+      </button>
+    </div>
+  </section>
+
+  <div style="background: #12263A; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center">
+    <span style="font-size: 15px; color: #C5DFF7">聲音延遲補償</span>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: #8CCBFF; font-variant-numeric: tabular-nums">{{comp}}</span>
+  </div>
+
+  <span style="font-size: 13px; color: #8A93A1; line-height: 1.6">100 公尺外手機喇叭可能聽不清楚，可接有線喇叭。藍牙喇叭延遲不固定，不能用。</span>
+
+  <div style="flex-grow: 1"></div>
+
+  <a href="FinishPhone.dc.html" style="min-height: 72px; border-radius: 20px; background: #FF7A3D; color: #0E1116; font-size: 22px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center">下一步：架好相機</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"distance":{"editor":"enum","options":["60","100","200","自訂"],"default":"100"},"signal":{"editor":"enum","options":["槍聲","閃光"],"default":"槍聲"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const sel = this.props.distance ?? '100';
+const sig = this.props.signal ?? '槍聲';
+const on = '2px solid #FF7A3D';
+const off = '1px solid #2A303A';
+const compMap = { '60': '− 0.175 s', '100': '− 0.291 s', '200': '− 0.583 s', '自訂': '—' };
+return {
+  distances: ['60', '100', '200', '自訂'].map((d) => ({
+    label: d === '自訂' ? '自訂' : d + 'm',
+    bg: d === sel ? '#FF7A3D' : '#181C23',
+    fg: d === sel ? '#0E1116' : '#F2F4F7',
+    border: d === sel ? '1px solid #FF7A3D' : off
+  })),
+  soundBorder: sig === '槍聲' ? on : off,
+  flashBorder: sig === '閃光' ? on : off,
+  comp: sig === '閃光' ? '0.000 s' : compMap[sel]
+};
+}
+}
+</script>
+</body>
+</html>

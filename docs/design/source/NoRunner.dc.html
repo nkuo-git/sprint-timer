@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>沒有偵測到跑者：可能的原因</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8CCBFF}a:hover{color:#B5DCFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E1116; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; padding: 56px 20px 24px; gap: 14px">
+  <header style="display: flex; align-items: center; gap: 12px">
+    <a href="AimGuide.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 14px; background: #181C23; border: 1px solid #2A303A; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <div style="display: flex; flex-direction: column">
+      <span style="font-size: 13px; color: #A3ABB8">第 3 趟 · 100 m</span>
+      <span style="font-size: 20px; font-weight: 700">這趟的成績</span>
+    </div>
+  </header>
+
+  <div style="background: #3A2A0C; border: 2px solid #FFC24D; border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg style="flex-shrink: 0" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFC24D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v4"></path><path d="M12 17.5v.5"></path></svg>
+      <h1 style="margin: 0; font-size: 20px; font-weight: 900; color: #FFE2A6">這趟沒有偵測到跑者</h1>
+    </div>
+    <span style="font-size: 15px; color: #FFE2A6; line-height: 1.5">{{reason}}</span>
+  </div>
+
+  <section aria-label="這趟的狀況" style="background: #181C23; border-radius: 16px; padding: 2px 14px; display: flex; flex-direction: column">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+      <div style="min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid {{r.rule}}">
+        <span style="font-size: 15px; color: #C5CBD4">{{r.label}}</span>
+        <span style="font-size: 15px; font-weight: 700; color: {{r.color}}; text-align: right">{{r.value}}</span>
+      </div>
+    </sc-for>
+  </section>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div role="img" aria-label="這趟的衝線照片（示意）：整條時間軸上沒有跑者" style="position: relative; width: 350px; height: 64px; border-radius: 12px; overflow: hidden; background: #A9533F">
+      <div style="position: absolute; left: 0; top: 0; width: 350px; height: 18px; background: #7C93A8"></div>
+      <div style="position: absolute; left: 0; top: 18px; width: 350px; height: 8px; background: #4C6148"></div>
+      <span style="position: absolute; left: 8px; bottom: 6px; background: rgba(14,17,22,0.85); border-radius: 6px; padding: 1px 6px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; color: #F2F4F7">0.0 s</span>
+      <span style="position: absolute; right: 8px; bottom: 6px; background: rgba(14,17,22,0.85); border-radius: 6px; padding: 1px 6px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; color: #F2F4F7">18.4 s</span>
+    </div>
+    <span style="font-size: 14px; color: #A3ABB8; line-height: 1.5">跑者其實有通過？在衝線照片上點出他的位置，一樣算得出時間。</span>
+  </div>
+
+  <div style="flex-grow: 1"></div>
+
+  <button style="min-height: 56px; border-radius: 16px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 16px; font-weight: 500">在照片上手動標記</button>
+  <a href="AimGuide.dc.html" style="min-height: 72px; border-radius: 20px; background: #FF7A3D; color: #0E1116; font-size: 22px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center">再跑一次</a>
+  <a href="AimHelp.dc.html" style="min-height: 44px; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center">怎麼拍才抓得到人？</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"cause":{"editor":"enum","options":["終點線中途不見","沒有東西通過","在線上停太久"],"default":"終點線中途不見"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const c = this.props.cause ?? '終點線中途不見';
+const ok = '#8CCBFF';
+const warn = '#FFC24D';
+const reason = {
+  '終點線中途不見': '計時的時候，終點線有 2.1 秒不在畫面裡。下次讓整條線一直留在畫面中間。',
+  '沒有東西通過': '槍響之後，沒有東西從橘色框的那條線上通過。請確認鎖定的是終點線，而且跑者是從線上跑過去。',
+  '在線上停太久': '有人在終點線上停了 2.4 秒。停超過 1.5 秒會被當成不是跑者，請直接跑過終點線。'
+}[c];
+const rows = [
+  { label: '終點線', value: c === '終點線中途不見' ? '有 2.1 秒不在畫面裡' : '全程鎖定', color: c === '終點線中途不見' ? warn : ok },
+  { label: '通過終點線的東西', value: c === '在線上停太久' ? '有，但停了 2.4 秒' : '沒有', color: c === '終點線中途不見' ? '#C5CBD4' : warn },
+  { label: '相機速度', value: '240 fps', color: ok },
+  { label: '相機時間', value: '正常', color: ok }
+].map((r, i) => ({ label: r.label, value: r.value, color: r.color, rule: i === 0 ? 'transparent' : '#2A303A' }));
+return { reason: reason, rows: rows };
+}
+}
+</script>
+</body>
+</html>

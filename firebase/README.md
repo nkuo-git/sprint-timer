@@ -73,3 +73,25 @@ GOOGLE_ACCESS_TOKEN=$(gcloud auth print-access-token) node scripts/deploy-fireba
 2. 登記 Android 應用程式 `com.nkuo.sprinttimer` 和簽署憑證的 SHA-1、SHA-256；新增一個網頁應用程式取得 `apiKey`。
 3. 把 `projectId`、`apiKey` 填進 `cloud.config.json`（兩個都空白時，App 會隱藏登入與同步功能）。
 4. 執行上面的發佈指令。
+
+## 管理這個專案（給接手維護的人）
+
+- 專案 `sprint-timer-3e0751` 屬於 Nick 的 Google 帳號，2026-11-19 建立。repo 裡**沒有**任何管理憑證，也不該有。
+- 需要管理權限的事只有三件：發佈 `firestore.rules`、發佈 `firebase/hosting/`、跑 `test/realProject.test.ts`。
+  做法是請 Nick 當場授權一次：在容器裡執行 `gcloud auth login --no-launch-browser`，把網址給 Nick，他登入後把驗證碼貼回來。
+  憑證只留在那個容器，容器沒了就要再授權一次。Nick 隨時可以到 myaccount.google.com/permissions 把「Google Cloud SDK」的授權撤掉。
+  不想授權時，規則可以由 Nick 自己貼到後台（Firestore Database → 規則 → 發佈）；Hosting 很少需要動。
+- 對 Nick 的承諾：拿到授權後只碰 `sprint-timer-3e0751`，不看也不動他帳號底下其他的 Google Cloud／Firebase 專案。
+- 專案的設定：Firestore 原生模式、asia-east1；登入方式只開「電子郵件連結」；一個網頁應用程式（`apiKey` 的來源）、
+  一個 Android 應用程式 `com.nkuo.sprinttimer`（登記的是 CI 簽章用的 debug.keystore 的 SHA-1／SHA-256）。
+
+### 用 API 管理時踩過的坑
+
+- 用使用者憑證呼叫 Google 的 REST API 要加標頭 `X-Goog-User-Project: <專案>`，否則會被拒絕（`scripts/deploy-firebase.mjs` 已經有加）。
+- 免費方案不能用 `identityPlatform:initializeAuth`（要綁付款）。開啟 Authentication 要改用
+  `POST firebase.googleapis.com/v1alpha/firebase:provisionFirebaseApp` 帶 `firebaseAuthInput`。
+- 管理 API 的 `accounts:sendOobCode` 加 `returnOobLink: true` 會直接回傳登入連結、不寄信，不佔每天 5 封的額度。測試都用這個。
+- Auth 模擬器不分專案 ID，帳號是共用的，所以模擬器測試要加 `--no-file-parallelism`（`npm run test:cloud` 已經有加）。
+- Firestore 規則的 `lower()` 只處理英文字母，所以暱稱的「不分大小寫」只對 A–Z 有效，中文暱稱是完全比對。
+- 沙盒環境常常連不到 `firebase.google.com`、`*.firebaseapp.com`、`*.web.app`；管理用的 API 都在 `*.googleapis.com`，連得到這個就夠。
+  代價是：登入信裡的連結網頁（Hosting）在沙盒裡打不開，只能在手機上驗證。

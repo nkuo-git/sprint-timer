@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>3 終點手機</title>
+<!-- 設計稿畫面 3（390×844）。靜態快照，直接用瀏覽器打開。可切換的其他狀態在 ../source/FinishPhone.dc.html -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</head>
+<body>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(0, 0, 0); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden;">
+
+  <div aria-label="相機畫面（示意）" role="img" style="position: absolute; left: 0px; top: 0px; width: 390px; height: 600px; background: rgb(59, 74, 58); overflow: hidden;">
+    <div style="position: absolute; left: 0px; top: 0px; width: 390px; height: 230px; background: rgb(124, 147, 168);"></div>
+    <div style="position: absolute; left: 0px; top: 230px; width: 390px; height: 70px; background: rgb(76, 97, 72);"></div>
+    <div style="position: absolute; left: 0px; top: 300px; width: 390px; height: 300px; background: rgb(169, 83, 63);"></div>
+    <div style="position: absolute; left: 0px; top: 380px; width: 390px; height: 3px; background: rgb(233, 226, 216); opacity: 0.8;"></div>
+    <div style="position: absolute; left: 0px; top: 480px; width: 390px; height: 3px; background: rgb(233, 226, 216); opacity: 0.8;"></div>
+    <div style="position: absolute; left: 134px; top: 168px; width: 46px; height: 46px; border-radius: 23px; background: rgb(43, 38, 34);"></div>
+    <div style="position: absolute; left: 120px; top: 214px; width: 70px; height: 120px; border-radius: 18px; background: rgb(31, 59, 115);"></div>
+    <div style="position: absolute; left: 124px; top: 330px; width: 26px; height: 120px; border-radius: 12px; background: rgb(43, 38, 34); transform: rotate(14deg);"></div>
+    <div style="position: absolute; left: 162px; top: 330px; width: 26px; height: 120px; border-radius: 12px; background: rgb(43, 38, 34); transform: rotate(-20deg);"></div>
+  </div>
+
+  <div style="position: absolute; left: 60px; top: 206px; width: 270px; height: 136px; border: 2px dashed rgb(140, 203, 255); background: rgba(90, 176, 255, 0.1); border-radius: 6px;"></div>
+  <span style="position: absolute; left: 66px; top: 186px; font-size: 12px; font-weight: 700; color: rgb(14, 17, 22); background: rgb(140, 203, 255); border-radius: 4px; padding: 1px 6px;">軀幹範圍（肩→腰）</span>
+
+  <div style="position: absolute; left: 196px; top: 110px; width: 4px; height: 490px; background: rgb(255, 122, 61);"></div>
+  <span style="position: absolute; left: 174px; top: 90px; font-size: 12px; font-weight: 700; color: rgb(14, 17, 22); background: rgb(255, 122, 61); border-radius: 4px; padding: 1px 6px;">終點線</span>
+
+  <div style="position: absolute; left: 16px; top: 52px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+    <a href="Main.dc.html" aria-label="返回" style="width: 44px; height: 44px; border-radius: 12px; background: rgba(14, 17, 22, 0.75); color: rgb(242, 244, 247); display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <div style="display: flex; gap: 6px;">
+      <span style="background: rgba(14, 17, 22, 0.8); border-radius: 999px; padding: 6px 10px; font-family: &quot;Space Grotesk&quot;, sans-serif; font-size: 14px; font-weight: 700;">240 fps</span>
+      <span style="display: flex; align-items: center; gap: 6px; background: rgba(14, 17, 22, 0.8); border-radius: 999px; padding: 6px 10px; font-size: 14px; color: rgb(140, 203, 255);">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: rgb(90, 176, 255);"></span>同步 ±0.6ms
+      </span>
+      <span style="background: rgba(14, 17, 22, 0.8); border-radius: 999px; padding: 6px 10px; font-size: 14px; color: rgb(197, 203, 212);">AE/AF 鎖</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0px; top: 600px; width: 390px; height: 244px; box-sizing: border-box; background: rgb(14, 17, 22); border-radius: 24px 24px 0px 0px; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px;">
+    <div style="display: flex; justify-content: space-between; align-items: baseline;">
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <span style="font-size: 14px; color: rgb(163, 171, 184);">計時中（已收到鳴槍）</span>
+        <span style="font-family: &quot;Space Grotesk&quot;, sans-serif; font-size: 48px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(242, 244, 247); line-height: 1;">7.42</span>
+      </div>
+      <span style="font-size: 14px; color: rgb(163, 171, 184); text-align: right;">背景已學習<br>跑道淨空</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0px, 1fr)); gap: 8px;">
+      <button style="min-height: 56px; border-radius: 14px; border: 1px solid rgb(42, 48, 58); background: rgb(24, 28, 35); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; font-size: 15px; font-weight: 500;">調整終點線</button>
+      <button style="min-height: 56px; border-radius: 14px; border: 1px solid rgb(42, 48, 58); background: rgb(24, 28, 35); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; font-size: 15px; font-weight: 500;">軀幹範圍</button>
+      <button style="min-height: 56px; border-radius: 14px; border: 1px solid rgb(42, 48, 58); background: rgb(24, 28, 35); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; font-size: 15px; font-weight: 500;">重學背景</button>
+    </div>
+    <span style="font-size: 13px; color: rgb(138, 147, 161);">手機架腳架，放在終點線延長線、跑道外側，鏡頭垂直對跑道。</span>
+  </div></div>
+</body>
+</html>

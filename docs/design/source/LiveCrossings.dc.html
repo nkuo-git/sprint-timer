@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>計時中：逐一衝線</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; position: relative; overflow: hidden">
+
+  <div role="img" aria-label="相機畫面（示意）：跑者正通過終點線" style="position: absolute; left: 0; top: 0; width: 390px; height: 520px; background: #A9533F; overflow: hidden">
+    <div style="position: absolute; left: 0; top: 0; width: 390px; height: 170px; background: #7C93A8"></div>
+    <div style="position: absolute; left: 0; top: 170px; width: 390px; height: 60px; background: #4C6148"></div>
+    <div style="position: absolute; left: 190px; top: 220px; width: 12px; height: 300px; background: #F4EFE6; transform: rotate(2deg); transform-origin: 50% 100%"></div>
+    <div style="position: absolute; left: 244px; top: 150px; width: 34px; height: 34px; border-radius: 17px; background: #2B2622"></div>
+    <div style="position: absolute; left: 234px; top: 184px; width: 54px; height: 96px; border-radius: 14px; background: #1F3B73"></div>
+    <div style="position: absolute; left: 110px; top: 196px; width: 30px; height: 30px; border-radius: 15px; background: #2B2622"></div>
+    <div style="position: absolute; left: 102px; top: 226px; width: 48px; height: 88px; border-radius: 14px; background: #D9C34A"></div>
+    <div style="position: absolute; left: 30px; top: 250px; width: 28px; height: 28px; border-radius: 14px; background: #2B2622"></div>
+    <div style="position: absolute; left: 22px; top: 278px; width: 46px; height: 84px; border-radius: 14px; background: #2E7D5B"></div>
+  </div>
+  <div style="position: absolute; left: 184px; top: 220px; width: 24px; height: 300px; box-sizing: border-box; border: 3px solid #FF7A3D; border-radius: 6px; transform: rotate(2deg); transform-origin: 50% 100%"></div>
+
+  <div style="position: absolute; left: 16px; top: 52px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+    <span style="display: flex; align-items: center; gap: 8px; background: rgba(14,17,22,0.85); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 700; color: #FF8090">
+      <span style="width: 10px; height: 10px; border-radius: 5px; background: #FF5468"></span>錄影中
+    </span>
+    <div style="display: flex; gap: 6px">
+      <span style="display: flex; align-items: center; gap: 6px; background: rgba(14,17,22,0.85); border-radius: 999px; padding: 6px 10px; font-size: 14px; color: #8CCBFF">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: #5AB0FF"></span>已鎖定終點線
+      </span>
+      <span style="background: rgba(14,17,22,0.85); border-radius: 999px; padding: 6px 10px; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700">240 fps</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 496px; width: 390px; height: 348px; box-sizing: border-box; background: #0E1116; border-radius: 24px 24px 0 0; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; color: #A3ABB8">計時中</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1">11.63</span>
+      </div>
+      <span style="font-size: 15px; color: #C5CBD4">已衝線 <span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: #FF7A3D">{{count}}</span> 人</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="2">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid #232833">
+          <span style="width: 32px; height: 32px; border-radius: 16px; background: {{r.badgeBg}}; color: {{r.badgeFg}}; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{r.n}}</span>
+          <span style="flex-grow: 1; font-size: 15px; color: #C5CBD4">{{r.label}}</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: {{r.color}}">{{r.time}}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="flex-grow: 1"></div>
+    <a href="MultiResult.dc.html" style="min-height: 64px; border-radius: 18px; border: 2px solid #FF7A3D; color: #FF7A3D; font-size: 20px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center">全部跑完，看成績</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"crossed":{"editor":"int","min":0,"max":3,"default":2},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = Math.max(0, Math.min(3, this.props.crossed ?? 2));
+const all = [
+  { n: 1, time: '10.84', label: '第 1 位' },
+  { n: 2, time: '11.07', label: '第 2 位' },
+  { n: 3, time: '11.52', label: '第 3 位' }
+].slice(0, n).reverse();
+return {
+  count: n,
+  rows: all.map((r, i) => ({
+    n: r.n, time: r.time, label: i === 0 ? r.label + ' · 剛剛衝線' : r.label,
+    color: i === 0 ? '#FF7A3D' : '#F2F4F7',
+    badgeBg: i === 0 ? '#FF7A3D' : '#232833',
+    badgeFg: i === 0 ? '#0E1116' : '#F2F4F7'
+  }))
+};
+}
+}
+</script>
+</body>
+</html>

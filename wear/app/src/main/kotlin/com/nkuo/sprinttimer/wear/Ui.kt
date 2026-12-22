@@ -85,7 +85,7 @@ import kotlinx.coroutines.launch
 
 /**
  * 手錶 App 的畫面：首頁、起點機、設定。
- * 設計稿：Claude Design「短跑計時 App 介面」畫面 10–15、26、32–34 https://claude.ai/artifact/UXK5fTNCPcaz6D5CiXfARX
+ * 設計稿：docs/design/ 的畫面 10–15、26、32–34、38、47（對照表在 docs/DESIGN.md）
  * 設計稿把 192dp 的圓形錶面畫成 384px（2 倍），這裡所有尺寸都直接寫設計稿的 px，再依實際錶面大小縮放。
  * 顏色沿用手機版（src/ui/kit.tsx），只有底色改純黑（手錶省電）。
  */

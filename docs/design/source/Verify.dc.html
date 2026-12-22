@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>登入：到信箱點連結</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E1116; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; padding: 56px 20px 28px; gap: 18px">
+  <header style="display: flex; align-items: center">
+    <a href="Login.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 14px; background: #181C23; border: 1px solid #2A303A; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+  </header>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 900">到信箱點登入連結</h1>
+    <p style="margin: 0; font-size: 16px; color: #A3ABB8; line-height: 1.6">登入信已寄到</p>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; color: #F2F4F7">you@example.com</span>
+  </div>
+
+  <ol style="margin: 0; padding: 16px; list-style: none; background: #181C23; border-radius: 16px; display: flex; flex-direction: column; gap: 14px">
+    <sc-for list="{{steps}}" as="st" hint-placeholder-count="3">
+      <li style="display: flex; gap: 12px; align-items: flex-start">
+        <span style="flex: none; width: 28px; height: 28px; border-radius: 14px; background: #12263A; color: #8CCBFF; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{st.n}}</span>
+        <span style="font-size: 16px; color: #F2F4F7; line-height: 1.6">{{st.text}}</span>
+      </li>
+    </sc-for>
+  </ol>
+
+  <sc-if value="{{isWaiting}}" hint-placeholder-val="{{ true }}">
+    <p style="margin: 0; font-size: 14px; color: #A3ABB8; line-height: 1.7">沒看到信的話，找找垃圾信件匣。連結只能用一次。</p>
+  </sc-if>
+  <sc-if value="{{isSigningIn}}" hint-placeholder-val="{{ false }}">
+    <div style="background: #12263A; border-radius: 14px; padding: 12px 14px; font-size: 15px; color: #8CCBFF; line-height: 1.6">登入中…</div>
+  </sc-if>
+  <sc-if value="{{isFailed}}" hint-placeholder-val="{{ false }}">
+    <div style="background: #3A1218; border-radius: 14px; padding: 12px 14px; font-size: 15px; color: #FF8090; line-height: 1.6">這個登入連結已經用過或失效了，請重新寄一封登入信。</div>
+  </sc-if>
+
+  <sc-if value="{{isPasting}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label for="login-link" style="font-size: 15px; font-weight: 700; color: #C5CBD4">貼上信裡的登入連結</label>
+      <input id="login-link" type="url" placeholder="長按這裡 → 貼上" style="min-height: 56px; box-sizing: border-box; border-radius: 16px; border: 2px solid #5AB0FF; background: #181C23; color: #F2F4F7; font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif; font-size: 16px; padding: 0 16px; outline: none">
+      <span style="font-size: 14px; color: #A3ABB8; line-height: 1.7">在信裡長按「登入」連結 → 複製連結網址，再回到這裡貼上。</span>
+      <a href="Nickname.dc.html" style="text-decoration: none; min-height: 56px; border-radius: 16px; background: #FF7A3D; color: #0E1116; font-size: 17px; font-weight: 900; display: flex; align-items: center; justify-content: center">登入</a>
+    </div>
+  </sc-if>
+
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <button style="min-height: 56px; border-radius: 16px; border: 1px solid #2A303A; background: #181C23; color: {{resendColor}}; font-family: 'Noto Sans TC', sans-serif; font-size: 16px; font-weight: 700">{{resendLabel}}</button>
+    <sc-if value="{{showPasteEntry}}" hint-placeholder-val="{{ true }}">
+      <button style="min-height: 56px; border: none; background: none; color: #C5CBD4; font-family: 'Noto Sans TC', sans-serif; font-size: 16px">點了連結卻沒有回到 App？</button>
+    </sc-if>
+    <a href="Login.dc.html" style="text-decoration: none; color: #C5CBD4; min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 16px">換一個 Email</a>
+  </div>
+
+  <div style="flex-grow: 1"></div>
+  <a href="Nickname.dc.html" style="text-decoration: none; color: #8A93A1; font-size: 12px; text-align: center">（示意：登入成功後，第一次會到「取暱稱」）</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["等待點連結","登入中","連結失效","手動貼上連結"],"default":"等待點連結"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.props.state ?? '等待點連結';
+const failed = st === '連結失效';
+const pasting = st === '手動貼上連結';
+return {
+  steps: [
+    { n: '1', text: '在這支手機上打開信箱，找到剛寄來的登入信' },
+    { n: '2', text: '點信裡的「登入」連結' },
+    { n: '3', text: '手機會自動回到這裡，登入就完成了' }
+  ],
+  isWaiting: st === '等待點連結',
+  isSigningIn: st === '登入中',
+  isFailed: failed,
+  isPasting: pasting,
+  showPasteEntry: !pasting && st !== '登入中',
+  resendLabel: failed ? '重寄登入信' : '重寄登入信（42 秒後）',
+  resendColor: failed ? '#F2F4F7' : '#8A93A1'
+};
+}
+}
+</script>
+</body>
+</html>

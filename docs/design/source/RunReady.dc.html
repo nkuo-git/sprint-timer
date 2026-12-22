@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>長跑：準備開始</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E1116; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; padding: 56px 20px 28px; gap: 16px">
+  <header style="display: flex; align-items: center; gap: 12px">
+    <a href="HomeRun.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 14px; background: #181C23; border: 1px solid #2A303A; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <span style="font-size: 20px; font-weight: 700; flex-grow: 1">長跑計時</span>
+    <span style="display: flex; align-items: center; gap: 6px; background: {{pillBg}}; color: {{pillFg}}; border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 500">
+      <span style="width: 8px; height: 8px; border-radius: 4px; background: {{pillDot}}"></span>{{pillText}}
+    </span>
+  </header>
+
+  <div style="height: 220px; border-radius: 18px; overflow: hidden; position: relative; background: #151A21; flex-shrink: 0">
+    <svg width="350" height="220" viewBox="0 0 350 220" role="img" aria-label="地圖（示意）：目前位置" style="position: absolute; left: 0; top: 0">
+      <path d="M-10 168 C60 150 120 190 190 172 C250 156 300 176 360 160 L360 230 L-10 230 Z" fill="#12202E"></path>
+      <path d="M196 28 L318 40 L306 122 L206 112 Z" fill="#16261F"></path>
+      <path d="M-10 60 L360 84" stroke="#232A34" stroke-width="10" fill="none"></path>
+      <path d="M-10 128 L360 140" stroke="#232A34" stroke-width="7" fill="none"></path>
+      <path d="M70 -10 L92 170" stroke="#232A34" stroke-width="8" fill="none"></path>
+      <path d="M178 -10 L186 172" stroke="#232A34" stroke-width="6" fill="none"></path>
+      <path d="M330 -10 L318 160" stroke="#232A34" stroke-width="6" fill="none"></path>
+    </svg>
+    <sc-if value="{{isGood}}" hint-placeholder-val="{{ true }}">
+      <span style="position: absolute; left: 137px; top: 82px; width: 76px; height: 76px; border-radius: 38px; background: rgba(90,176,255,0.16); border: 1px solid rgba(90,176,255,0.5); box-sizing: border-box"></span>
+      <span style="position: absolute; left: 165px; top: 110px; width: 20px; height: 20px; border-radius: 10px; background: #5AB0FF; border: 3px solid #F2F4F7; box-sizing: border-box"></span>
+      <span style="position: absolute; left: 12px; bottom: 12px; background: rgba(14,17,22,0.85); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: #C5CBD4">定位誤差約 <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #F2F4F7">±4 m</span></span>
+    </sc-if>
+    <sc-if value="{{isSearching}}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; left: 0; top: 0; width: 350px; height: 220px; background: rgba(14,17,22,0.72); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 0 28px; box-sizing: border-box">
+        <span style="font-size: 17px; font-weight: 700">正在找衛星訊號</span>
+        <span style="font-size: 14px; color: #C5CBD4; line-height: 1.6">到沒有遮蔽的地方會比較快，通常 10 到 30 秒。</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{isDenied}}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; left: 0; top: 0; width: 350px; height: 220px; background: rgba(14,17,22,0.86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 0 28px; box-sizing: border-box">
+        <span style="font-size: 17px; font-weight: 700">需要定位權限</span>
+        <span style="font-size: 14px; color: #C5CBD4; line-height: 1.6">用 GPS 量距離和記錄路線。只在你按下開始之後記錄，結束就停止。</span>
+      </div>
+    </sc-if>
+  </div>
+
+  <section aria-label="目標距離" style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <span style="font-size: 15px; font-weight: 700; color: #C5CBD4">目標距離</span>
+      <span style="font-size: 13px; color: #A3ABB8">到了自動停錶</span>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <button aria-pressed="false" style="min-height: 48px; flex-grow: 1; border: none; border-radius: 999px; background: #232833; color: #C5CBD4; font-family: 'Noto Sans TC', sans-serif; font-size: 15px">自由跑</button>
+      <button aria-pressed="false" style="min-height: 48px; flex-grow: 1; border: none; border-radius: 999px; background: #232833; color: #C5CBD4; font-family: 'Space Grotesk', sans-serif; font-size: 15px">1K</button>
+      <button aria-pressed="false" style="min-height: 48px; flex-grow: 1; border: none; border-radius: 999px; background: #232833; color: #C5CBD4; font-family: 'Space Grotesk', sans-serif; font-size: 15px">3K</button>
+      <button aria-pressed="true" style="min-height: 48px; flex-grow: 1; border: none; border-radius: 999px; background: #F2F4F7; color: #0E1116; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700">5K</button>
+      <button aria-pressed="false" style="min-height: 48px; flex-grow: 1; border: none; border-radius: 999px; background: #232833; color: #C5CBD4; font-family: 'Space Grotesk', sans-serif; font-size: 15px">10K</button>
+      <button aria-pressed="false" style="min-height: 48px; flex-grow: 1; border: none; border-radius: 999px; background: #232833; color: #C5CBD4; font-family: 'Noto Sans TC', sans-serif; font-size: 15px">自訂</button>
+    </div>
+  </section>
+
+  <div style="background: #181C23; border-radius: 16px; padding: 0 16px; display: flex; align-items: center; gap: 12px; min-height: 64px">
+    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+      <span style="font-size: 16px; font-weight: 700">每公里語音報時</span>
+      <span style="font-size: 13px; color: #A3ABB8">報出距離、時間和這一公里的配速</span>
+    </div>
+    <button role="switch" aria-checked="true" aria-label="每公里語音報時" style="width: 56px; height: 32px; border-radius: 16px; border: none; background: #FF7A3D; position: relative; flex-shrink: 0; padding: 0">
+      <span style="position: absolute; right: 3px; top: 3px; width: 26px; height: 26px; border-radius: 13px; background: #0E1116"></span>
+    </button>
+  </div>
+
+  <p style="margin: 0; font-size: 14px; color: #A3ABB8; line-height: 1.6">手機放口袋或臂套就好，螢幕關掉也會繼續記錄。GPS 量出來的距離大約有 1 到 2% 的誤差。</p>
+
+  <div style="flex-grow: 1"></div>
+
+  <sc-if value="{{isGood}}" hint-placeholder-val="{{ true }}">
+    <a href="RunLive.dc.html" style="min-height: 72px; border-radius: 20px; background: #FF7A3D; color: #0E1116; font-size: 24px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center">開始跑</a>
+  </sc-if>
+  <sc-if value="{{isSearching}}" hint-placeholder-val="{{ false }}">
+    <span style="font-size: 14px; color: #FFC24D; text-align: center; line-height: 1.6">GPS 還沒定位好。現在開始的話，前面一小段距離可能不準。</span>
+    <a href="RunLive.dc.html" style="min-height: 72px; border-radius: 20px; border: 2px solid #FF7A3D; box-sizing: border-box; color: #FF7A3D; font-size: 22px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center">不等了，先開始</a>
+  </sc-if>
+  <sc-if value="{{isDenied}}" hint-placeholder-val="{{ false }}">
+    <button style="min-height: 72px; border-radius: 20px; border: none; background: #5AB0FF; color: #0E1116; font-family: 'Noto Sans TC', sans-serif; font-size: 22px; font-weight: 900">允許定位</button>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"gps":{"editor":"enum","options":["訊號良好","搜尋中","沒有定位權限"],"default":"訊號良好"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const gps = this.props.gps ?? '訊號良好';
+const good = gps === '訊號良好';
+const searching = gps === '搜尋中';
+const pill = good
+  ? { bg: '#12263A', fg: '#8CCBFF', dot: '#5AB0FF', text: 'GPS 良好' }
+  : searching
+    ? { bg: '#2E2610', fg: '#FFC24D', dot: '#FFC24D', text: '搜尋 GPS 中' }
+    : { bg: '#3A1218', fg: '#FF8090', dot: '#FF5468', text: '未開啟定位' };
+return {
+  isGood: good,
+  isSearching: searching,
+  isDenied: !good && !searching,
+  pillBg: pill.bg, pillFg: pill.fg, pillDot: pill.dot, pillText: pill.text
+};
+}
+}
+</script>
+</body>
+</html>

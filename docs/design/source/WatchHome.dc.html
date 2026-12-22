@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>手錶：首頁</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 384px; height: 384px; box-sizing: border-box; border-radius: 192px; overflow: hidden; position: relative; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; gap: 12px">
+  <span style="font-size: 22px; color: #A3ABB8">跑步計時</span>
+  <button style="width: 296px; min-height: 120px; flex-shrink: 0; border: 0; border-radius: 60px; background: #FF7A3D; color: #0E1116; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+    <span style="font-size: 42px; font-weight: 900; line-height: 1.15">起點機</span>
+    <span style="font-size: 20px; font-weight: 700">發口令 · 鳴槍</span>
+  </button>
+  <button style="position: relative; min-height: 72px; flex-shrink: 0; padding: 0 34px; border: 2px solid #2A303A; border-radius: 36px; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C5CBD4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle></svg>
+    設定
+    <sc-if value="{{hasUpdate}}" hint-placeholder-val="{{ false }}">
+      <span role="img" aria-label="有新版本" style="position: absolute; right: 14px; top: 12px; width: 14px; height: 14px; border-radius: 7px; background: #5AB0FF"></span>
+    </sc-if>
+  </button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["一般","有新版本"],"default":"一般"},"$preview":{"width":384,"height":384}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.props.state ?? '一般';
+return { hasUpdate: st === '有新版本' };
+}
+}
+</script>
+</body>
+</html>

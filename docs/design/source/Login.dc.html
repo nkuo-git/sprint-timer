@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>登入：輸入 Email</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E1116; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; padding: 56px 20px 28px; gap: 20px">
+  <header style="display: flex; align-items: center">
+    <a href="HomeAccount.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 14px; background: #181C23; border: 1px solid #2A303A; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+  </header>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 900">用 Email 登入</h1>
+    <p style="margin: 0; font-size: 16px; color: #A3ABB8; line-height: 1.6">不用密碼。我們會寄一封登入信到你的信箱，在這支手機上點信裡的連結就登入了。</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <label for="login-email" style="font-size: 15px; font-weight: 700; color: #C5CBD4">Email</label>
+    <input id="login-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" style="min-height: 60px; box-sizing: border-box; border-radius: 16px; border: 2px solid #5AB0FF; background: #181C23; color: #F2F4F7; font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif; font-size: 19px; padding: 0 16px; outline: none">
+  </div>
+
+  <a href="Verify.dc.html" style="text-decoration: none; min-height: 64px; border-radius: 18px; background: #FF7A3D; color: #0E1116; font-size: 19px; font-weight: 900; display: flex; align-items: center; justify-content: center">寄登入信</a>
+
+  <p style="margin: 0; font-size: 14px; color: #A3ABB8; line-height: 1.7">第一次登入會自動建立帳號。換新手機時用同一個 Email 登入，紀錄就會回來。</p>
+
+  <div style="flex-grow: 1"></div>
+
+  <div style="background: #181C23; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 14px; font-weight: 700; color: #C5CBD4">會存到雲端的資料</span>
+    <span style="font-size: 14px; color: #A3ABB8; line-height: 1.7">Email、暱稱、成績（時間、距離、日期）。衝線照片和影片只留在手機上，不會上傳。</span>
+  </div>
+  <a href="HomeAccount.dc.html" style="text-decoration: none; color: #C5CBD4; min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 16px">先不登入，繼續使用</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 package com.nkuo.sprinttimer.wear.core
 
-/** 手錶 App 的畫面。數字是 Claude Design 設計稿的畫面編號。 */
+/** 手錶 App 的畫面。數字是設計稿的畫面編號（docs/DESIGN.md）。 */
 enum class WatchScreen {
   /** 32 首頁：起點機、設定 */
   HOME,

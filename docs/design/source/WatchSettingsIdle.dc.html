@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>手錶：設定第二頁，閒置多久關螢幕</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 384px; height: 384px; box-sizing: border-box; border-radius: 192px; overflow: hidden; position: relative; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 44px 40px 52px; gap: 8px">
+  <svg width="384" height="384" viewBox="0 0 384 384" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+    <path d="M355.1 115.9 A180 180 0 0 1 355.1 268.1" fill="none" stroke="#232833" stroke-width="6" stroke-linecap="round"></path>
+    <path d="M370.1 165.9 A180 180 0 0 1 370.1 218.1" fill="none" stroke="#C5CBD4" stroke-width="6" stroke-linecap="round"></path>
+  </svg>
+  <span style="position: absolute; left: 0; right: 0; top: 14px; display: flex; flex-direction: column; align-items: center; color: #A3ABB8; font-size: 18px; line-height: 1.1">
+    <svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l7-7 7 7"></path></svg>
+    口令
+  </span>
+  <span style="font-size: 22px; color: #A3ABB8">閒置多久關螢幕</span>
+  <div role="group" aria-label="閒置多久關螢幕" style="display: flex; align-items: center; gap: 10px">
+    <button aria-label="縮短" style="width: 76px; height: 76px; flex-shrink: 0; border: 2px solid #2A303A; border-radius: 38px; background: #181C23; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+    </button>
+    <span style="width: 124px; text-align: center; white-space: nowrap"><span style="font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif; font-size: {{valueSize}}; font-weight: 700; font-variant-numeric: tabular-nums; color: {{valueFg}}">{{valueText}}</span><span style="font-size: 24px; color: #C5CBD4">{{unit}}</span></span>
+    <button aria-label="延長" style="width: 76px; height: 76px; flex-shrink: 0; border: 2px solid #2A303A; border-radius: 38px; background: #181C23; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+    </button>
+  </div>
+  <span style="font-size: 20px; color: #A3ABB8; text-align: center; line-height: 1.35">{{note}}</span>
+  <span style="position: absolute; left: 0; right: 0; bottom: 12px; display: flex; flex-direction: column; align-items: center; color: #A3ABB8; font-size: 18px; line-height: 1.1">
+    版本
+    <svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3l7 7 7-7"></path></svg>
+  </span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"idle":{"editor":"enum","options":["1 分鐘","3 分鐘","5 分鐘","10 分鐘","不關閉"],"default":"3 分鐘"},"$preview":{"width":384,"height":384}}'>
+class Component extends DCLogic {
+renderVals() {
+const picked = this.props.idle ?? '3 分鐘';
+const never = picked === '不關閉';
+return {
+  valueText: never ? '不關閉' : picked.replace(' 分鐘', ''),
+  valueSize: never ? '34px' : '48px',
+  valueFg: never ? '#FFC24D' : '#F2F4F7',
+  unit: never ? '' : ' 分',
+  note: never ? '螢幕一直亮著，比較耗電' : '口令中、等成績時不會關'
+};
+}
+}
+</script>
+</body>
+</html>
