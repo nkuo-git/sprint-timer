@@ -1,5 +1,7 @@
 # 短跑計時 App：架構與計畫
 
+> 文中的「設計稿 N」是 [DESIGN.md](DESIGN.md) 對照表裡的畫面編號。目前進度與待辦在 [HANDOFF.md](HANDOFF.md)。
+
 ## 目標
 用手機做出接近正式比賽電子計時（FAT）的短跑計時：**成績 = 衝線時間 − 鳴槍時間**，包含反應時間。
 iOS 與 Android 都要支援，並提供兩種模式。
@@ -86,7 +88,7 @@ test/              Vitest 單元測試（含合成影格模擬器）
 ```
 
 ## 雲端建置
-- GitHub Actions（`.github/workflows/ci.yml`）：每次 push 跑型別檢查 + 單元測試，並建置 Android APK（Actions 頁面下載）。
+- GitHub Actions（`.github/workflows/ci.yml`）：每次 push 跑型別檢查 + 單元測試，並建置手機與手錶的 Android APK；push 到 main 會自動發佈成 GitHub Release（細節見 [DEVELOPMENT.md](DEVELOPMENT.md)「發佈」）。
 - iOS：`ios-eas.yml` 透過 Expo EAS 在雲端 macOS 建置。需要 Apple Developer 帳號（US$99/年）與 Expo 帳號（免費）。
 
 ## 待實機驗證 / 下一步
@@ -173,7 +175,7 @@ wear/app/    手錶 App
   Speech.kt          語音口令（中文播內建錄音；英文用系統語音合成，沒有該語言時改用提示音）
   Updater.kt         App 內更新：查最新 Release、下載、交給系統安裝
   PhoneLinkService.kt 接配對手機 App 的要求：回報版本、接收手機傳來的新版並安裝
-  Ui.kt              畫面（設計稿：Claude Design 畫面 10–15、26、32–34）
+  Ui.kt              畫面（設計稿：docs/design/ 的畫面 10–15、26、32–34、38、47）
 modules/precision-clock/android/.../shared/GunPlayer.kt   手機和手錶共用的鳴槍與發聲時刻量測
 ```
 

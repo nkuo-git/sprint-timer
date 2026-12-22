@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>模式選擇</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E1116; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; padding: 56px 20px 28px; gap: 24px">
+  <header style="display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; letter-spacing: 0.12em; color: #A3ABB8">SPRINT TIMER</span>
+      <h1 style="margin: 0; font-size: 30px; font-weight: 900">短跑計時</h1>
+    </div>
+    <button aria-label="設定" style="width: 48px; height: 48px; border-radius: 14px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+    </button>
+  </header>
+
+  <p style="margin: 0; font-size: 16px; color: #A3ABB8; line-height: 1.6">選擇計時方式。成績從鳴槍起算，包含反應時間。</p>
+
+  <a href="StartPhone.dc.html" style="text-decoration: none; color: inherit; background: #181C23; border: 2px solid #FF7A3D; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <div style="display: flex; gap: 8px; align-items: center">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF7A3D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="7" height="14" rx="1.5"></rect><rect x="15" y="4" width="7" height="14" rx="1.5"></rect><path d="M10.5 11h3"></path></svg>
+        <span style="font-size: 22px; font-weight: 700">雙手機</span>
+      </div>
+      <span style="font-size: 13px; font-weight: 700; color: #0E1116; background: #FF7A3D; border-radius: 999px; padding: 4px 10px">最準 ±5ms</span>
+    </div>
+    <p style="margin: 0; font-size: 15px; color: #C5CBD4; line-height: 1.6">一支在起點鳴槍，一支在終點拍衝線。可測反應時間、判斷搶跑。</p>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <span style="background: #232833; border-radius: 12px; padding: 14px 0; text-align: center; font-size: 16px; font-weight: 700; min-height: 24px">這支當起點</span>
+      <span style="background: #232833; border-radius: 12px; padding: 14px 0; text-align: center; font-size: 16px; font-weight: 700; min-height: 24px">這支當終點</span>
+    </div>
+  </a>
+
+  <a href="SingleSetup.dc.html" style="text-decoration: none; color: inherit; background: #181C23; border: 1px solid #2A303A; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <div style="display: flex; gap: 8px; align-items: center">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5AB0FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>
+        <span style="font-size: 22px; font-weight: 700">單手機</span>
+      </div>
+      <span style="font-size: 13px; font-weight: 700; color: #5AB0FF; border: 1px solid #5AB0FF; border-radius: 999px; padding: 3px 10px">一個人就能用</span>
+    </div>
+    <p style="margin: 0; font-size: 15px; color: #C5CBD4; line-height: 1.6">手機放終點，自己發令、自己拍衝線。自動扣除聲音傳到起點的時間。</p>
+  </a>
+
+  <div style="flex-grow: 1"></div>
+
+  <a href="Result.dc.html" style="text-decoration: none; color: #F2F4F7; display: flex; justify-content: space-between; align-items: center; min-height: 56px; border-top: 1px solid #2A303A; padding-top: 8px">
+    <span style="font-size: 16px; font-weight: 500">歷史成績</span>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 15px; color: #A3ABB8">最近 10.84 ›</span>
+  </a>
+  <span style="font-family: 'Space Grotesk', sans-serif; font-size: 12px; color: #8A93A1; text-align: center">v1.0 · build 12</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

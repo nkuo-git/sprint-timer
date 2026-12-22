@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>手錶：設定（版本）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 384px; height: 384px; box-sizing: border-box; border-radius: 192px; overflow: hidden; position: relative; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; gap: 2px">
+  <svg width="384" height="384" viewBox="0 0 384 384" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+    <path d="M355.1 115.9 A180 180 0 0 1 355.1 268.1" fill="none" stroke="#232833" stroke-width="6" stroke-linecap="round"></path>
+    <path d="M372 192 A180 180 0 0 1 355.1 268.1" fill="none" stroke="#C5CBD4" stroke-width="6" stroke-linecap="round"></path>
+  </svg>
+  <span style="font-size: 22px; color: #A3ABB8">手錶 App 版本</span>
+  <span style="font-family: 'Space Grotesk', sans-serif; font-size: 68px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums">v0.11</span>
+  <span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 500; color: #A3ABB8; font-variant-numeric: tabular-nums">build 52</span>
+  <sc-if value="{{isLatest}}" hint-placeholder-val="{{ true }}">
+    <span style="margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 22px; color: #C5CBD4">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+      已是最新版本
+    </span>
+    <button style="margin-top: 10px; min-height: 72px; padding: 0 32px; border: 2px solid #2A303A; border-radius: 36px; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 24px; font-weight: 700">檢查更新</button>
+  </sc-if>
+  <sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}">
+    <span style="margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 500; color: #8CCBFF">
+      <span style="width: 10px; height: 10px; border-radius: 5px; background: #5AB0FF"></span>有新版 v0.12
+    </span>
+    <button style="margin-top: 10px; min-height: 72px; padding: 0 48px; border: 0; border-radius: 36px; background: #FF7A3D; color: #0E1116; font-family: 'Noto Sans TC', sans-serif; font-size: 26px; font-weight: 900">更新</button>
+  </sc-if>
+  <sc-if value="{{isChecking}}" hint-placeholder-val="{{ false }}">
+    <span style="margin-top: 8px; font-size: 22px; color: #C5CBD4">檢查中…</span>
+    <button disabled style="margin-top: 10px; min-height: 72px; padding: 0 32px; border: 2px solid #2A303A; border-radius: 36px; background: #000000; color: #A3ABB8; font-family: 'Noto Sans TC', sans-serif; font-size: 24px; font-weight: 700">檢查更新</button>
+  </sc-if>
+  <sc-if value="{{isFailed}}" hint-placeholder-val="{{ false }}">
+    <span style="margin-top: 8px; font-size: 22px; color: #FFC24D">連不上網路，沒辦法檢查</span>
+    <button style="margin-top: 10px; min-height: 72px; padding: 0 32px; border: 2px solid #2A303A; border-radius: 36px; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 24px; font-weight: 700">再試一次</button>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["已是最新","有新版","檢查中","無法檢查"],"default":"已是最新"},"$preview":{"width":384,"height":384}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.props.state ?? '已是最新';
+return {
+  isLatest: st === '已是最新',
+  isNew: st === '有新版',
+  isChecking: st === '檢查中',
+  isFailed: st === '無法檢查'
+};
+}
+}
+</script>
+</body>
+</html>

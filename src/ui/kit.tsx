@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
- * 設計稿：Claude Design「短跑計時 App 介面」https://claude.ai/artifact/UXK5fTNCPcaz6D5CiXfARX
+ * 設計稿與規範：docs/DESIGN.md、docs/design/（程式註解裡的「設計稿 N」是那裡的畫面編號）
  * 戶外跑道用：深色底、超大數字、高對比。橘色＝主要動作／終點線，藍色＝同步與資訊，紅色＝搶跑／錯誤。
  * 所有可按的東西 ≥ 56px 高。
  */

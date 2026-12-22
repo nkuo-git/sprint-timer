@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>終點手機：附近的起點裝置</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; position: relative; overflow: hidden">
+
+  <div role="img" aria-label="相機畫面（示意）：跑道與白色終點線" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: #A9533F; overflow: hidden">
+    <div style="position: absolute; left: 0; top: 0; width: 390px; height: 250px; background: #7C93A8"></div>
+    <div style="position: absolute; left: 0; top: 250px; width: 390px; height: 80px; background: #4C6148"></div>
+    <div style="position: absolute; left: -40px; top: 440px; width: 480px; height: 3px; background: #E9E2D8; opacity: 0.7"></div>
+    <div style="position: absolute; left: 190px; top: 318px; width: 12px; height: 420px; background: #F4EFE6; transform: rotate(2deg); transform-origin: 50% 100%"></div>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 52px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+    <a href="Main.dc.html" aria-label="返回" style="width: 44px; height: 44px; border-radius: 12px; background: rgba(14,17,22,0.75); color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <div style="display: flex; gap: 6px">
+      <span style="display: flex; align-items: center; gap: 6px; background: rgba(14,17,22,0.85); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 700; color: #C5CBD4">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: #C5CBD4"></span>未連線
+      </span>
+      <span style="background: rgba(14,17,22,0.85); border-radius: 999px; padding: 6px 10px; font-size: 14px; color: #C5CBD4">手持</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; bottom: 0; width: 390px; box-sizing: border-box; background: #0E1116; border-radius: 24px 24px 0 0; padding: 18px 20px 24px; display: flex; flex-direction: column; gap: 14px">
+
+    <sc-if value="{{isSearching}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8CCBFF" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle><path d="M12 3a9 9 0 0 1 9 9"></path></svg>
+          <span style="font-size: 20px; font-weight: 700">正在找附近的起點裝置…</span>
+        </div>
+        <div style="background: #181C23; border: 1px solid #2A303A; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 14px; font-weight: 700; color: #C5CBD4">一直找不到的話，檢查這兩件事</span>
+          <div style="display: flex; gap: 10px; align-items: flex-start">
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; color: #8CCBFF; width: 14px">1</span>
+            <span style="font-size: 14px; color: #A3ABB8; line-height: 1.6; flex: 1">起點那一台已經打開 App，停在「起跑手機」畫面（手錶是「起點機」）。</span>
+          </div>
+          <div style="display: flex; gap: 10px; align-items: flex-start">
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; color: #8CCBFF; width: 14px">2</span>
+            <span style="font-size: 14px; color: #A3ABB8; line-height: 1.6; flex: 1">兩台連同一個 Wi-Fi，或其中一台連上另一台開的熱點。</span>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{hasList}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 20px; font-weight: 700">選擇起點裝置</span>
+            <span style="font-size: 14px; color: #A3ABB8">點一下就會連線並同步時鐘</span>
+          </div>
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #A3ABB8; padding-bottom: 2px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A3ABB8" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle><path d="M12 3a9 9 0 0 1 9 9"></path></svg>持續搜尋中</span>
+        </div>
+        <sc-for list="{{devices}}" as="d" hint-placeholder-count="2">
+          <button style="min-height: 72px; border: 1px solid {{d.border}}; border-radius: 16px; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-align: left; opacity: {{d.opacity}}">
+            <span style="width: 44px; height: 44px; border-radius: 12px; background: #12263A; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+              <sc-if value="{{d.isPhone}}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8CCBFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect><path d="M11 18h2"></path></svg></sc-if>
+              <sc-if value="{{d.isWatch}}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8CCBFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"></circle><path d="M9 6.8l.6-4h4.8l.6 4"></path><path d="M9 17.2l.6 4h4.8l.6-4"></path><path d="M12 9.5V12l1.5 1"></path></svg></sc-if>
+            </span>
+            <span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+              <span style="font-size: 17px; font-weight: 700">{{d.name}}</span>
+              <span style="font-size: 13px; color: #A3ABB8">{{d.kind}} · <span style="font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums">{{d.ip}}</span></span>
+            </span>
+            <sc-if value="{{d.idle}}" hint-placeholder-val="{{ true }}">
+              <span style="min-height: 40px; padding: 0 16px; border-radius: 20px; background: #FF7A3D; color: #0E1116; font-size: 16px; font-weight: 900; display: flex; align-items: center">連線</span>
+            </sc-if>
+            <sc-if value="{{d.connecting}}" hint-placeholder-val="{{ false }}">
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: #8CCBFF"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8CCBFF" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle><path d="M12 3a9 9 0 0 1 9 9"></path></svg>連線中…</span>
+            </sc-if>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isManual}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 20px; font-weight: 700">手動輸入 IP</span>
+          <span style="font-size: 14px; color: #A3ABB8; line-height: 1.6">IP 顯示在起點裝置的畫面上。</span>
+        </div>
+        <div style="display: flex; gap: 10px">
+          <label style="flex: 1; min-width: 0; display: flex">
+            <input aria-label="起點裝置 IP" value="192.168.43.1" style="width: 100%; box-sizing: border-box; min-height: 56px; border-radius: 16px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; font-family: 'Space Grotesk', sans-serif; font-size: 18px; padding: 0 16px">
+          </label>
+          <button style="min-height: 56px; padding: 0 24px; border: 0; border-radius: 16px; background: #FF7A3D; color: #0E1116; font-family: 'Noto Sans TC', sans-serif; font-size: 18px; font-weight: 900">連線</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showManualLink}}" hint-placeholder-val="{{ true }}">
+      <button style="min-height: 44px; border: 0; background: transparent; color: #C5CBD4; font-family: 'Noto Sans TC', sans-serif; font-size: 15px; text-decoration: underline; text-underline-offset: 4px">找不到？手動輸入 IP</button>
+    </sc-if>
+    <sc-if value="{{isManual}}" hint-placeholder-val="{{ false }}">
+      <button style="min-height: 44px; border: 0; background: transparent; color: #C5CBD4; font-family: 'Noto Sans TC', sans-serif; font-size: 15px; text-decoration: underline; text-underline-offset: 4px">回到自動搜尋</button>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["搜尋中","找到一台","找到兩台","連線中","手動輸入"],"default":"找到兩台"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.props.state ?? '找到兩台';
+const phone = { name: 'Pixel 8', kind: '起跑手機', ip: '192.168.43.1', isPhone: true, isWatch: false };
+const watch = { name: 'Galaxy Watch6', kind: '手錶起點機', ip: '192.168.43.27', isPhone: false, isWatch: true };
+const list = s === '找到一台' ? [phone] : (s === '找到兩台' || s === '連線中') ? [phone, watch] : [];
+const connecting = s === '連線中';
+const devices = list.map((d, i) => ({
+  ...d,
+  connecting: connecting && i === 0,
+  idle: !connecting,
+  border: connecting && i === 0 ? '#5AB0FF' : '#2A303A',
+  opacity: connecting && i !== 0 ? 0.45 : 1
+}));
+return {
+  isSearching: s === '搜尋中',
+  hasList: devices.length > 0,
+  isManual: s === '手動輸入',
+  showManualLink: s !== '手動輸入',
+  devices
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>我的紀錄</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E1116; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; padding: 56px 20px 28px; gap: 14px">
+  <header style="display: flex; align-items: center; gap: 12px">
+    <a href="HomeAccount.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 14px; background: #181C23; border: 1px solid #2A303A; color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <span style="font-size: 20px; font-weight: 700; flex-grow: 1">我的紀錄</span>
+    <span style="display: flex; align-items: center; gap: 6px; background: #12263A; color: #8CCBFF; border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 500">
+      <span style="width: 8px; height: 8px; border-radius: 4px; background: #5AB0FF"></span>已同步
+    </span>
+  </header>
+
+  <div role="tablist" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+    <button role="tab" aria-selected="{{mineSelected}}" onClick="{{showMine}}" style="min-height: 56px; border-radius: 14px; border: 1px solid {{mineBorder}}; background: {{mineBg}}; color: {{mineFg}}; font-family: 'Noto Sans TC', sans-serif; font-size: 17px; font-weight: 700">我的成績</button>
+    <button role="tab" aria-selected="{{timedSelected}}" onClick="{{showTimed}}" style="min-height: 56px; border-radius: 14px; border: 1px solid {{timedBorder}}; background: {{timedBg}}; color: {{timedFg}}; font-family: 'Noto Sans TC', sans-serif; font-size: 17px; font-weight: 700">我計時的比賽</button>
+  </div>
+
+  <sc-if value="{{isMine}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; gap: 8px">
+      <span style="min-height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 999px; background: #232833; color: #C5CBD4; font-size: 15px; display: flex; align-items: center">全部</span>
+      <span style="min-height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 999px; background: #232833; color: #C5CBD4; font-family: 'Space Grotesk', sans-serif; font-size: 15px; display: flex; align-items: center">60m</span>
+      <span style="min-height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 999px; background: #F2F4F7; color: #0E1116; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; display: flex; align-items: center">100m</span>
+      <span style="min-height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 999px; background: #232833; color: #C5CBD4; font-family: 'Space Grotesk', sans-serif; font-size: 15px; display: flex; align-items: center">200m</span>
+    </div>
+
+    <section aria-label="個人最佳" style="background: #181C23; border-radius: 18px; padding: 16px; display: flex; align-items: center; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 13px; font-weight: 700; color: #0E1116; background: #FFC24D; border-radius: 999px; padding: 3px 10px; align-self: flex-start">100m 個人最佳</span>
+        <span style="font-size: 13px; color: #A3ABB8">11 月 12 日 · 雙手機 · 共 23 趟</span>
+      </div>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 700; line-height: 1; color: #FF7A3D; font-variant-numeric: tabular-nums">10.84</span>
+    </section>
+
+    <section aria-label="成績列表" style="display: flex; flex-direction: column">
+      <span style="font-size: 14px; font-weight: 700; color: #C5CBD4; padding: 4px 0 6px">今天 · 11 月 19 日</span>
+      <sc-for list="{{today}}" as="r" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 64px; border-top: 1px solid #232833">
+          <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <span style="font-size: 15px; font-weight: 700">{{r.title}}</span>
+              <sc-if value="{{r.isNew}}" hint-placeholder-val="{{ false }}">
+                <span style="font-size: 12px; font-weight: 700; color: #0E1116; background: #5AB0FF; border-radius: 999px; padding: 1px 8px">新</span>
+              </sc-if>
+            </div>
+            <span style="font-size: 13px; color: {{r.subColor}}">{{r.sub}}</span>
+          </div>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: #F2F4F7">{{r.time}}</span>
+        </div>
+      </sc-for>
+      <span style="font-size: 14px; font-weight: 700; color: #C5CBD4; padding: 14px 0 6px; border-top: 1px solid #232833">11 月 12 日</span>
+      <sc-for list="{{earlier}}" as="r" hint-placeholder-count="2">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 64px; border-top: 1px solid #232833">
+          <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+            <span style="font-size: 15px; font-weight: 700">{{r.title}}</span>
+            <span style="font-size: 13px; color: #A3ABB8">{{r.sub}}</span>
+          </div>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: {{r.timeColor}}">{{r.time}}</span>
+        </div>
+      </sc-for>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{isTimed}}" hint-placeholder-val="{{ false }}">
+    <p style="margin: 0; font-size: 14px; color: #A3ABB8; line-height: 1.6">用這支帳號計時的每一趟。標記給別人的成績，會自動出現在對方的紀錄裡。</p>
+    <sc-for list="{{races}}" as="g" hint-placeholder-count="2">
+      <section style="background: #181C23; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 6px">
+          <span style="font-size: 15px; font-weight: 700">{{g.title}}</span>
+          <span style="font-size: 13px; color: #A3ABB8">{{g.when}}</span>
+        </div>
+        <sc-for list="{{g.runners}}" as="p" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid #232833">
+            <span style="width: 20px; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; color: #A3ABB8">{{p.n}}</span>
+            <span style="width: 28px; height: 28px; border-radius: 14px; background: {{p.avatarBg}}; color: {{p.avatarFg}}; font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{p.initial}}</span>
+            <span style="font-size: 15px; color: {{p.nameColor}}; flex-grow: 1">{{p.name}}</span>
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums">{{p.time}}</span>
+          </div>
+        </sc-for>
+      </section>
+    </sc-for>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["我的成績","我計時的比賽"],"default":"我的成績"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const tab = this.state?.tab ?? this.props.tab ?? '我的成績';
+const mine = tab === '我的成績';
+const on = { border: '#FF7A3D', bg: '#FF7A3D', fg: '#0E1116' };
+const off = { border: '#2A303A', bg: '#181C23', fg: '#F2F4F7' };
+const a = mine ? on : off;
+const b = mine ? off : on;
+const user = (name, initial, time, n) => ({ n: n, name: name, initial: initial, time: time, avatarBg: '#12263A', avatarFg: '#8CCBFF', nameColor: '#F2F4F7' });
+return {
+  isMine: mine,
+  isTimed: !mine,
+  mineSelected: mine ? 'true' : 'false',
+  timedSelected: mine ? 'false' : 'true',
+  mineBorder: a.border, mineBg: a.bg, mineFg: a.fg,
+  timedBorder: b.border, timedBg: b.bg, timedFg: b.fg,
+  showMine: () => this.setState({ tab: '我的成績' }),
+  showTimed: () => this.setState({ tab: '我計時的比賽' }),
+  today: [
+    { title: '100m · 第 2 名', sub: '16:42 · 小安幫你計時', subColor: '#8CCBFF', time: '11.07', isNew: true },
+    { title: '100m', sub: '16:20 · 單手機 · 自己計時', subColor: '#A3ABB8', time: '11.12', isNew: false },
+    { title: '100m', sub: '16:05 · 單手機 · 自己計時', subColor: '#A3ABB8', time: '11.31', isNew: false }
+  ],
+  earlier: [
+    { title: '100m · 第 1 名', sub: '17:10 · 雙手機 · 反應 0.148', time: '10.84', timeColor: '#FF7A3D' },
+    { title: '100m', sub: '16:48 · 雙手機 · 反應 0.162', time: '10.97', timeColor: '#F2F4F7' }
+  ],
+  races: [
+    { title: '100m · 3 位跑者', when: '今天 16:42', runners: [
+      user('小安', '安', '10.96', 1),
+      { n: 2, name: 'Nick（我）', initial: 'N', time: '11.07', avatarBg: '#FF7A3D', avatarFg: '#0E1116', nameColor: '#F2F4F7' },
+      { n: 3, name: '跑者 3（未標記）', initial: '?', time: '11.52', avatarBg: '#232833', avatarFg: '#A3ABB8', nameColor: '#A3ABB8' }
+    ] },
+    { title: '60m · 2 位跑者', when: '11 月 12 日', runners: [
+      user('阿哲', '哲', '7.21', 1),
+      user('Mia', 'M', '7.48', 2)
+    ] }
+  ]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>手錶：等待終點連線</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 384px; height: 384px; box-sizing: border-box; border-radius: 192px; overflow: hidden; position: relative; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 44px 40px">
+  <sc-if value="{{isWaiting}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <span style="font-size: 22px; color: #A3ABB8">起點手錶</span>
+      <span style="display: flex; align-items: center; gap: 8px; background: #12263A; color: #8CCBFF; border-radius: 999px; padding: 6px 16px; font-size: 22px; font-weight: 500">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0"></path><path d="M5.5 12.5a10 10 0 0 1 13 0"></path><path d="M9 16a5 5 0 0 1 6 0"></path><path d="M12 19.5v.5"></path></svg>
+        Wi-Fi 已連線
+      </span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 42px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em">192.168.43.27</span>
+      <span style="font-size: 22px; color: #C5CBD4; text-align: center">在終點手機輸入這個 IP</span>
+      <button style="margin-top: 6px; min-height: 72px; padding: 0 28px; border: 2px solid #2A303A; border-radius: 36px; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 24px; font-weight: 700">只發令，不計時</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{isNoWifi}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#FFC24D" stroke-width="2" stroke-linecap="round" role="img" aria-label="沒有 Wi-Fi"><path d="M2 9a15 15 0 0 1 5-3.3"></path><path d="M11 4.6A15 15 0 0 1 22 9"></path><path d="M5.5 12.5a10 10 0 0 1 4-2.1"></path><path d="M9 16a5 5 0 0 1 6 0"></path><path d="M12 19.5v.5"></path><path d="M3 3l18 18"></path></svg>
+      <span style="font-size: 30px; font-weight: 900; color: #FFC24D">沒有連上 Wi-Fi</span>
+      <span style="font-size: 22px; color: #C5CBD4; text-align: center; line-height: 1.35">讓手錶連上終點手機的熱點，或和它同一個 Wi-Fi</span>
+      <button style="margin-top: 4px; min-height: 72px; padding: 0 28px; border: 0; border-radius: 36px; background: #FF7A3D; color: #0E1116; font-family: 'Noto Sans TC', sans-serif; font-size: 24px; font-weight: 900">Wi-Fi 設定</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{isNoSpeaker}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#FF5468" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="沒有喇叭"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M17 9l5 6"></path><path d="M22 9l-5 6"></path></svg>
+      <span style="font-size: 30px; font-weight: 900; color: #FF8090">這支手錶沒有喇叭</span>
+      <span style="font-size: 22px; color: #FFC2CA; text-align: center; line-height: 1.35">沒辦法發出槍聲，不能當起點機。藍牙耳機和喇叭有延遲，也不能用。</span>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["等待連線","沒有 Wi-Fi","沒有喇叭"],"default":"等待連線"},"$preview":{"width":384,"height":384}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.props.state ?? '等待連線';
+return { isWaiting: st === '等待連線', isNoWifi: st === '沒有 Wi-Fi', isNoSpeaker: st === '沒有喇叭' };
+}
+}
+</script>
+</body>
+</html>

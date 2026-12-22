@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>4 單機模式設定</title>
+<!-- 設計稿畫面 4（390×844）。靜態快照，直接用瀏覽器打開。可切換的其他狀態在 ../source/SingleSetup.dc.html -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</head>
+<body>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(14, 17, 22); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; display: flex; flex-direction: column; padding: 56px 20px 28px; gap: 18px;">
+  <header style="display: flex; align-items: center; gap: 12px;">
+    <a href="Main.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 14px; background: rgb(24, 28, 35); border: 1px solid rgb(42, 48, 58); color: rgb(242, 244, 247); display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <div style="display: flex; flex-direction: column;">
+      <span style="font-size: 13px; color: rgb(163, 171, 184);">單手機 · 放在終點</span>
+      <span style="font-size: 20px; font-weight: 700;">起跑設定</span>
+    </div>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 10px;">
+    <span style="font-size: 15px; font-weight: 700; color: rgb(197, 203, 212);">距離</span>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0px, 1fr)); gap: 8px;">
+      
+        <button style="min-height: 56px; border-radius: 14px; border: 1px solid rgb(42, 48, 58); background: rgb(24, 28, 35); color: rgb(242, 244, 247); font-family: &quot;Space Grotesk&quot;, sans-serif; font-size: 18px; font-weight: 700;">60m</button>
+      
+        <button style="min-height: 56px; border-radius: 14px; border: 1px solid rgb(255, 122, 61); background: rgb(255, 122, 61); color: rgb(14, 17, 22); font-family: &quot;Space Grotesk&quot;, sans-serif; font-size: 18px; font-weight: 700;">100m</button>
+      
+        <button style="min-height: 56px; border-radius: 14px; border: 1px solid rgb(42, 48, 58); background: rgb(24, 28, 35); color: rgb(242, 244, 247); font-family: &quot;Space Grotesk&quot;, sans-serif; font-size: 18px; font-weight: 700;">200m</button>
+      
+        <button style="min-height: 56px; border-radius: 14px; border: 1px solid rgb(42, 48, 58); background: rgb(24, 28, 35); color: rgb(242, 244, 247); font-family: &quot;Space Grotesk&quot;, sans-serif; font-size: 18px; font-weight: 700;">自訂</button>
+      
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px;">
+    <label for="temp" style="font-size: 15px; font-weight: 700; color: rgb(197, 203, 212);">氣溫（用來算音速）</label>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <button aria-label="減 1 度" style="width: 56px; height: 56px; border-radius: 14px; border: 1px solid rgb(42, 48, 58); background: rgb(24, 28, 35); color: rgb(242, 244, 247); font-size: 24px;">−</button>
+      <input id="temp" value="20 °C" style="flex-grow: 1; min-width: 0px; height: 56px; box-sizing: border-box; border-radius: 14px; border: 1px solid rgb(42, 48, 58); background: rgb(24, 28, 35); color: rgb(242, 244, 247); text-align: center; font-family: &quot;Space Grotesk&quot;, sans-serif; font-size: 22px; font-weight: 700;">
+      <button aria-label="加 1 度" style="width: 56px; height: 56px; border-radius: 14px; border: 1px solid rgb(42, 48, 58); background: rgb(24, 28, 35); color: rgb(242, 244, 247); font-size: 24px;">+</button>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px;">
+    <span style="font-size: 15px; font-weight: 700; color: rgb(197, 203, 212);">起跑訊號</span>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 10px;">
+      <button style="text-align: left; border-radius: 16px; border: 2px solid rgb(255, 122, 61); background: rgb(24, 28, 35); color: rgb(242, 244, 247); padding: 14px; display: flex; flex-direction: column; gap: 6px; font-family: &quot;Noto Sans TC&quot;, sans-serif;">
+        <span style="font-size: 18px; font-weight: 700;">槍聲</span>
+        <span style="font-size: 13px; color: rgb(163, 171, 184); line-height: 1.5;">建議。自動扣除聲音傳到起點的時間</span>
+      </button>
+      <button style="text-align: left; border-radius: 16px; border: 1px solid rgb(42, 48, 58); background: rgb(24, 28, 35); color: rgb(242, 244, 247); padding: 14px; display: flex; flex-direction: column; gap: 6px; font-family: &quot;Noto Sans TC&quot;, sans-serif;">
+        <span style="font-size: 18px; font-weight: 700;">閃光</span>
+        <span style="font-size: 13px; color: rgb(163, 171, 184); line-height: 1.5;">備用。手機背面要朝向跑者</span>
+      </button>
+    </div>
+  </section>
+
+  <div style="background: rgb(18, 38, 58); border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;">
+    <span style="font-size: 15px; color: rgb(197, 223, 247);">聲音延遲補償</span>
+    <span style="font-family: &quot;Space Grotesk&quot;, sans-serif; font-size: 22px; font-weight: 700; color: rgb(140, 203, 255); font-variant-numeric: tabular-nums;">− 0.291 s</span>
+  </div>
+
+  <span style="font-size: 13px; color: rgb(138, 147, 161); line-height: 1.6;">100 公尺外手機喇叭可能聽不清楚，可接有線喇叭。藍牙喇叭延遲不固定，不能用。</span>
+
+  <div style="flex-grow: 1;"></div>
+
+  <a href="FinishPhone.dc.html" style="min-height: 72px; border-radius: 20px; background: rgb(255, 122, 61); color: rgb(14, 17, 22); font-size: 22px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center;">下一步：架好相機</a></div>
+</body>
+</html>

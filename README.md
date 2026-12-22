@@ -6,7 +6,13 @@
 - **單手機模式**：手機放終點，自己鳴槍並自動扣除聲音傳遞時間；或用閃光起跑。
 - **手錶起點機（Wear OS）**：手錶取代雙手機模式的起跑手機，喊口令、鳴槍，用 Wi-Fi 直接和終點手機同步。程式在 `wear/`。
 
-設計細節見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+## 文件
+- [AGENTS.md](AGENTS.md)：維護這個專案的規則（AI 代理會自動讀）。
+- [docs/HANDOFF.md](docs/HANDOFF.md)：目前進度、實機驗證狀況、做過的決定、待辦。
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：設計原理與各模組。
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)：開發、測試、發佈。
+- [docs/DESIGN.md](docs/DESIGN.md)：介面設計流程、規範與所有設計畫面。
+- [firebase/README.md](firebase/README.md)：後台設定與管理。
 
 ## 開發
 ```bash

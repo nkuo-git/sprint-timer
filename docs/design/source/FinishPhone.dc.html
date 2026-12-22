@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>終點手機</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+
+  <div aria-label="相機畫面（示意）" role="img" style="position: absolute; left: 0; top: 0; width: 390px; height: 600px; background: #3B4A3A; overflow: hidden">
+    <div style="position: absolute; left: 0; top: 0; width: 390px; height: 230px; background: #7C93A8"></div>
+    <div style="position: absolute; left: 0; top: 230px; width: 390px; height: 70px; background: #4C6148"></div>
+    <div style="position: absolute; left: 0; top: 300px; width: 390px; height: 300px; background: #A9533F"></div>
+    <div style="position: absolute; left: 0; top: 380px; width: 390px; height: 3px; background: #E9E2D8; opacity: 0.8"></div>
+    <div style="position: absolute; left: 0; top: 480px; width: 390px; height: 3px; background: #E9E2D8; opacity: 0.8"></div>
+    <div style="position: absolute; left: 134px; top: 168px; width: 46px; height: 46px; border-radius: 23px; background: #2B2622"></div>
+    <div style="position: absolute; left: 120px; top: 214px; width: 70px; height: 120px; border-radius: 18px; background: #1F3B73"></div>
+    <div style="position: absolute; left: 124px; top: 330px; width: 26px; height: 120px; border-radius: 12px; background: #2B2622; transform: rotate(14deg)"></div>
+    <div style="position: absolute; left: 162px; top: 330px; width: 26px; height: 120px; border-radius: 12px; background: #2B2622; transform: rotate(-20deg)"></div>
+  </div>
+
+  <div style="position: absolute; left: 60px; top: 206px; width: 270px; height: 136px; border: 2px dashed #8CCBFF; background: rgba(90,176,255,0.10); border-radius: 6px"></div>
+  <span style="position: absolute; left: 66px; top: 186px; font-size: 12px; font-weight: 700; color: #0E1116; background: #8CCBFF; border-radius: 4px; padding: 1px 6px">軀幹範圍（肩→腰）</span>
+
+  <div style="position: absolute; left: {{lineX}}px; top: 110px; width: 4px; height: 490px; background: #FF7A3D"></div>
+  <span style="position: absolute; left: {{labelX}}px; top: 90px; font-size: 12px; font-weight: 700; color: #0E1116; background: #FF7A3D; border-radius: 4px; padding: 1px 6px">終點線</span>
+
+  <div style="position: absolute; left: 16px; top: 52px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+    <a href="Main.dc.html" aria-label="返回" style="width: 44px; height: 44px; border-radius: 12px; background: rgba(14,17,22,0.75); color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <div style="display: flex; gap: 6px">
+      <span style="background: rgba(14,17,22,0.8); border-radius: 999px; padding: 6px 10px; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700">{{fps}} fps</span>
+      <span style="display: flex; align-items: center; gap: 6px; background: rgba(14,17,22,0.8); border-radius: 999px; padding: 6px 10px; font-size: 14px; color: #8CCBFF">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: #5AB0FF"></span>同步 ±0.6ms
+      </span>
+      <span style="background: rgba(14,17,22,0.8); border-radius: 999px; padding: 6px 10px; font-size: 14px; color: #C5CBD4">AE/AF 鎖</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 600px; width: 390px; height: 244px; box-sizing: border-box; background: #0E1116; border-radius: 24px 24px 0 0; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; color: #A3ABB8">{{statusLabel}}</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 700; font-variant-numeric: tabular-nums; color: {{timeColor}}; line-height: 1">{{clock}}</span>
+      </div>
+      <span style="font-size: 14px; color: #A3ABB8; text-align: right">背景已學習<br>跑道淨空</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <button style="min-height: 56px; border-radius: 14px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 15px; font-weight: 500">調整終點線</button>
+      <button style="min-height: 56px; border-radius: 14px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 15px; font-weight: 500">軀幹範圍</button>
+      <button style="min-height: 56px; border-radius: 14px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 15px; font-weight: 500">重學背景</button>
+    </div>
+    <span style="font-size: 13px; color: #8A93A1">手機架腳架，放在終點線延長線、跑道外側，鏡頭垂直對跑道。</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["等待鳴槍","計時中","已衝線"],"default":"計時中"},"fps":{"editor":"enum","options":["60","120","240"],"default":"240"},"lineX":{"editor":"range","min":40,"max":350,"step":1,"default":196},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.props.state ?? '計時中';
+const x = this.props.lineX ?? 196;
+const m = {
+  '等待鳴槍': { label: '等待起點鳴槍', clock: '0.00', color: '#A3ABB8' },
+  '計時中': { label: '計時中（已收到鳴槍）', clock: '7.42', color: '#F2F4F7' },
+  '已衝線': { label: '衝線！成績', clock: '10.84', color: '#FF7A3D' }
+}[s] || { label: '', clock: '', color: '#F2F4F7' };
+return {
+  fps: this.props.fps ?? '240',
+  lineX: x,
+  labelX: Math.max(4, x - 22),
+  statusLabel: m.label,
+  clock: m.clock,
+  timeColor: m.color
+};
+}
+}
+</script>
+</body>
+</html>

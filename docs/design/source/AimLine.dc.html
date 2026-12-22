@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>手持：點選終點線</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; position: relative; overflow: hidden">
+
+  <div role="img" aria-label="相機畫面（示意）：跑道與白色終點線" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: #A9533F; overflow: hidden">
+    <div style="position: absolute; left: 0; top: 0; width: 390px; height: 250px; background: #7C93A8"></div>
+    <div style="position: absolute; left: 0; top: 250px; width: 390px; height: 80px; background: #4C6148"></div>
+    <div style="position: absolute; left: -40px; top: 440px; width: 480px; height: 3px; background: #E9E2D8; opacity: 0.7"></div>
+    <div style="position: absolute; left: -40px; top: 560px; width: 480px; height: 3px; background: #E9E2D8; opacity: 0.7"></div>
+    <div style="position: absolute; left: 190px; top: 318px; width: 12px; height: 420px; background: #F4EFE6; transform: rotate({{tilt}}deg); transform-origin: 50% 100%"></div>
+  </div>
+
+  <sc-if value="{{hasLine}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 184px; top: 318px; width: 24px; height: 420px; box-sizing: border-box; border: 3px solid {{lineColor}}; border-radius: 6px; transform: rotate({{tilt}}deg); transform-origin: 50% 100%"></div>
+  </sc-if>
+  <sc-if value="{{isSearching}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 156px; top: 480px; width: 80px; height: 80px; box-sizing: border-box; border: 3px dashed #F2F4F7; border-radius: 40px"></div>
+  </sc-if>
+  <sc-if value="{{isLost}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; box-sizing: border-box; border: 6px solid #FF5468"></div>
+  </sc-if>
+
+  <div style="position: absolute; left: 16px; top: 52px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+    <a href="FinishPhone.dc.html" aria-label="返回" style="width: 44px; height: 44px; border-radius: 12px; background: rgba(14,17,22,0.75); color: #F2F4F7; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <div style="display: flex; gap: 6px">
+      <span style="display: flex; align-items: center; gap: 6px; background: rgba(14,17,22,0.85); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 700; color: {{chipColor}}">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: {{chipColor}}"></span>{{chipText}}
+      </span>
+      <span style="background: rgba(14,17,22,0.85); border-radius: 999px; padding: 6px 10px; font-size: 14px; color: #C5CBD4">手持</span>
+    </div>
+  </div>
+
+  <sc-if value="{{isTilted}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 16px; right: 16px; top: 112px; background: #3A2A0C; border: 2px solid #FFC24D; border-radius: 16px; padding: 12px 14px; display: flex; gap: 10px; align-items: center">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFC24D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v4"></path><path d="M12 17.5v.5"></path></svg>
+      <span style="font-size: 15px; color: #FFE2A6; line-height: 1.5">終點線看起來是斜的。請站到終點線的延長線上，讓線在畫面裡是直的。</span>
+    </div>
+  </sc-if>
+
+  <div style="position: absolute; left: 0; bottom: 0; width: 390px; box-sizing: border-box; background: #0E1116; border-radius: 24px 24px 0 0; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 20px; font-weight: 700; color: {{headColor}}">{{headText}}</span>
+      <span style="font-size: 14px; color: #A3ABB8; line-height: 1.6">{{bodyText}}</span>
+    </div>
+    <sc-if value="{{canStart}}" hint-placeholder-val="{{ true }}">
+      <a href="LiveCrossings.dc.html" style="min-height: 72px; border-radius: 20px; background: #FF7A3D; color: #0E1116; font-size: 22px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center">準備好了</a>
+    </sc-if>
+    <sc-if value="{{hasLine}}" hint-placeholder-val="{{ true }}">
+      <button style="min-height: 56px; border-radius: 16px; border: 1px solid #2A303A; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 16px; font-weight: 500">重新點選終點線</button>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["請點選","辨識中","已鎖定","線是斜的","追蹤遺失"],"default":"已鎖定"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.props.state ?? '已鎖定';
+const m = {
+  '請點選': { chip: '尚未設定', color: '#C5CBD4', head: '點一下畫面上的終點線', body: '對準地上的白色終點線，用手指點它一下，App 會自己辨識出整條線。', headColor: '#F2F4F7' },
+  '辨識中': { chip: '辨識中…', color: '#FFC24D', head: '正在找終點線…', body: '手機盡量拿穩，保持終點線在畫面裡。', headColor: '#F2F4F7' },
+  '已鎖定': { chip: '已鎖定終點線', color: '#8CCBFF', head: '已鎖定，會自動追蹤', body: '手稍微晃動沒關係，橘色框會跟著終點線走。讓整條線留在畫面裡。', headColor: '#F2F4F7' },
+  '線是斜的': { chip: '已鎖定 · 角度偏', color: '#FFC24D', head: '可以計時，但會比較不準', body: '站到終點線的延長線上，線變直之後警告就會消失。', headColor: '#FFC24D' },
+  '追蹤遺失': { chip: '找不到終點線', color: '#FF8090', head: '終點線跑出畫面了', body: '把鏡頭轉回終點線，會自動重新鎖定。找不回來的話再點一次。', headColor: '#FF8090' }
+}[s];
+return {
+  hasLine: s === '已鎖定' || s === '線是斜的',
+  isSearching: s === '辨識中',
+  isLost: s === '追蹤遺失',
+  isTilted: s === '線是斜的',
+  canStart: s === '已鎖定' || s === '線是斜的',
+  tilt: s === '線是斜的' ? 16 : 2,
+  lineColor: s === '線是斜的' ? '#FFC24D' : '#FF7A3D',
+  chipText: m.chip, chipColor: m.color, headText: m.head, bodyText: m.body, headColor: m.headColor
+};
+}
+}
+</script>
+</body>
+</html>

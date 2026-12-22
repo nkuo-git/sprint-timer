@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>36 終點手機：點一下就連線</title>
+<!-- 設計稿畫面 36（390×844）。靜態快照，直接用瀏覽器打開。可切換的其他狀態在 ../source/NearbyDevices.dc.html -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</head>
+<body>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: rgb(0, 0, 0); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; position: relative; overflow: hidden;">
+
+  <div role="img" aria-label="相機畫面（示意）：跑道與白色終點線" style="position: absolute; left: 0px; top: 0px; width: 390px; height: 844px; background: rgb(169, 83, 63); overflow: hidden;">
+    <div style="position: absolute; left: 0px; top: 0px; width: 390px; height: 250px; background: rgb(124, 147, 168);"></div>
+    <div style="position: absolute; left: 0px; top: 250px; width: 390px; height: 80px; background: rgb(76, 97, 72);"></div>
+    <div style="position: absolute; left: -40px; top: 440px; width: 480px; height: 3px; background: rgb(233, 226, 216); opacity: 0.7;"></div>
+    <div style="position: absolute; left: 190px; top: 318px; width: 12px; height: 420px; background: rgb(244, 239, 230); transform: rotate(2deg); transform-origin: 50% 100%;"></div>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: 52px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+    <a href="Main.dc.html" aria-label="返回" style="width: 44px; height: 44px; border-radius: 12px; background: rgba(14, 17, 22, 0.75); color: rgb(242, 244, 247); display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <div style="display: flex; gap: 6px;">
+      <span style="display: flex; align-items: center; gap: 6px; background: rgba(14, 17, 22, 0.85); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 700; color: rgb(197, 203, 212);">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: rgb(197, 203, 212);"></span>未連線
+      </span>
+      <span style="background: rgba(14, 17, 22, 0.85); border-radius: 999px; padding: 6px 10px; font-size: 14px; color: rgb(197, 203, 212);">手持</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0px; bottom: 0px; width: 390px; box-sizing: border-box; background: rgb(14, 17, 22); border-radius: 24px 24px 0px 0px; padding: 18px 20px 24px; display: flex; flex-direction: column; gap: 14px;">
+
+    
+
+    
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;">
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <span style="font-size: 20px; font-weight: 700;">選擇起點裝置</span>
+            <span style="font-size: 14px; color: rgb(163, 171, 184);">點一下就會連線並同步時鐘</span>
+          </div>
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: rgb(163, 171, 184); padding-bottom: 2px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A3ABB8" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle><path d="M12 3a9 9 0 0 1 9 9"></path></svg>持續搜尋中</span>
+        </div>
+        
+          <button style="min-height: 72px; border: 1px solid rgb(42, 48, 58); border-radius: 16px; background: rgb(24, 28, 35); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-align: left; opacity: 1;">
+            <span style="width: 44px; height: 44px; border-radius: 12px; background: rgb(18, 38, 58); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8CCBFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect><path d="M11 18h2"></path></svg>
+              
+            </span>
+            <span style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 0%; min-width: 0px;">
+              <span style="font-size: 17px; font-weight: 700;">Pixel 8</span>
+              <span style="font-size: 13px; color: rgb(163, 171, 184);">起跑手機 · <span style="font-family: &quot;Space Grotesk&quot;, sans-serif; font-variant-numeric: tabular-nums;">192.168.43.1</span></span>
+            </span>
+            
+              <span style="min-height: 40px; padding: 0px 16px; border-radius: 20px; background: rgb(255, 122, 61); color: rgb(14, 17, 22); font-size: 16px; font-weight: 900; display: flex; align-items: center;">連線</span>
+            
+            
+          </button>
+        
+          <button style="min-height: 72px; border: 1px solid rgb(42, 48, 58); border-radius: 16px; background: rgb(24, 28, 35); color: rgb(242, 244, 247); font-family: &quot;Noto Sans TC&quot;, sans-serif; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-align: left; opacity: 1;">
+            <span style="width: 44px; height: 44px; border-radius: 12px; background: rgb(18, 38, 58); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8CCBFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"></circle><path d="M9 6.8l.6-4h4.8l.6 4"></path><path d="M9 17.2l.6 4h4.8l.6-4"></path><path d="M12 9.5V12l1.5 1"></path></svg>
+            </span>
+            <span style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 0%; min-width: 0px;">
+              <span style="font-size: 17px; font-weight: 700;">Galaxy Watch6</span>
+              <span style="font-size: 13px; color: rgb(163, 171, 184);">手錶起點機 · <span style="font-family: &quot;Space Grotesk&quot;, sans-serif; font-variant-numeric: tabular-nums;">192.168.43.27</span></span>
+            </span>
+            
+              <span style="min-height: 40px; padding: 0px 16px; border-radius: 20px; background: rgb(255, 122, 61); color: rgb(14, 17, 22); font-size: 16px; font-weight: 900; display: flex; align-items: center;">連線</span>
+            
+            
+          </button>
+        
+      </div>
+    
+
+    
+
+    
+      <button style="min-height: 44px; border: 0px; background: none; color: rgb(197, 203, 212); font-family: &quot;Noto Sans TC&quot;, sans-serif; font-size: 15px; text-decoration: underline; text-underline-offset: 4px;">找不到？手動輸入 IP</button>
+    
+    
+  </div></div>
+</body>
+</html>

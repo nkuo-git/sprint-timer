@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>手錶：口令進行中</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 384px; height: 384px; box-sizing: border-box; border-radius: 192px; overflow: hidden; position: relative; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px">
+  <svg width="384" height="384" viewBox="0 0 384 384" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+    <circle cx="192" cy="192" r="184" fill="none" stroke="#232833" stroke-width="10"></circle>
+    <circle cx="192" cy="192" r="184" fill="none" stroke="{{ringColor}}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ringDash}}" transform="rotate(-90 192 192)"></circle>
+  </svg>
+  <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px">
+    <span style="font-size: 22px; color: #A3ABB8; letter-spacing: 0.1em">{{label}}</span>
+    <sc-if value="{{isCount}}" hint-placeholder-val="{{ false }}">
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 132px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums">5</span>
+    </sc-if>
+    <sc-if value="{{isWord}}" hint-placeholder-val="{{ true }}">
+      <span style="font-size: {{wordSize}}; font-weight: 900; line-height: 1.2; color: {{wordColor}}">{{word}}</span>
+    </sc-if>
+    <sc-if value="{{canCancel}}" hint-placeholder-val="{{ true }}">
+      <button style="margin-top: 10px; min-height: 68px; padding: 0 36px; border: 2px solid #FF5468; border-radius: 34px; background: #000000; color: #FF8090; font-family: 'Noto Sans TC', sans-serif; font-size: 24px; font-weight: 700">取消</button>
+    </sc-if>
+    <sc-if value="{{isGun}}" hint-placeholder-val="{{ false }}">
+      <span style="margin-top: 10px; font-size: 22px; color: #C5CBD4">{{gunNote}}</span>
+    </sc-if>
+    <sc-if value="{{isWaiting}}" hint-placeholder-val="{{ false }}">
+      <button style="margin-top: 6px; min-height: 60px; padding: 0 28px; border: 2px solid #2A303A; border-radius: 30px; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 22px; font-weight: 700">不等了</button>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"phase":{"editor":"enum","options":["倒數","各就位","預備","鳴槍","鳴槍（只發令）"],"default":"預備"},"$preview":{"width":384,"height":384}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props.phase ?? '預備';
+const C = 2 * Math.PI * 184;
+const map = {
+  '倒數': { label: '走回起跑線', word: '', size: '0px', color: '#F2F4F7', ring: '#5AB0FF', frac: 0.4 },
+  '各就位': { label: 'ON YOUR MARKS', word: '各就位', size: '84px', color: '#F2F4F7', ring: '#F2F4F7', frac: 0.55 },
+  '預備': { label: 'SET', word: '預備', size: '108px', color: '#FFC24D', ring: '#FFC24D', frac: 1 },
+  '鳴槍': { label: 'GO', word: '砰！', size: '108px', color: '#FF7A3D', ring: '#FF7A3D', frac: 1 },
+  '鳴槍（只發令）': { label: 'GO', word: '砰！', size: '108px', color: '#FF7A3D', ring: '#FF7A3D', frac: 1 }
+};
+const m = map[p] || map['預備'];
+const gun = p === '鳴槍' || p === '鳴槍（只發令）';
+return {
+  label: m.label,
+  word: m.word,
+  wordSize: m.size,
+  wordColor: m.color,
+  ringColor: m.ring,
+  ringDash: (C * m.frac).toFixed(1) + ' ' + C.toFixed(1),
+  isCount: p === '倒數',
+  isWord: p !== '倒數',
+  canCancel: !gun,
+  isGun: gun,
+  isWaiting: p === '鳴槍',
+  gunNote: p === '鳴槍' ? '等待終點成績…' : '已鳴槍'
+};
+}
+}
+</script>
+</body>
+</html>

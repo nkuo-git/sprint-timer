@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>手錶：等待終點手機點選</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF7A3D}a:hover{color:#FF9A68}
+</style>
+</helmet>
+<div style="width: 384px; height: 384px; box-sizing: border-box; border-radius: 192px; overflow: hidden; position: relative; background: #000000; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 44px 40px">
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+    <span style="font-size: 22px; color: #A3ABB8">起點手錶</span>
+    <span style="display: flex; align-items: center; gap: 8px; background: #12263A; color: #8CCBFF; border-radius: 999px; padding: 6px 16px; font-size: 22px; font-weight: 500">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0"></path><path d="M5.5 12.5a10 10 0 0 1 13 0"></path><path d="M9 16a5 5 0 0 1 6 0"></path><path d="M12 19.5v.5"></path></svg>
+      Wi-Fi 已連線
+    </span>
+    <span style="font-size: 34px; font-weight: 900; line-height: 1.3; white-space: nowrap">Galaxy Watch6</span>
+    <span style="font-size: 22px; color: #C5CBD4; text-align: center; line-height: 1.3">在終點手機點這個名字</span>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-variant-numeric: tabular-nums; color: #A3ABB8; line-height: 1.3">192.168.43.27</span>
+    <button style="margin-top: 4px; min-height: 72px; padding: 0 28px; border: 2px solid #2A303A; border-radius: 36px; background: #181C23; color: #F2F4F7; font-family: 'Noto Sans TC', sans-serif; font-size: 24px; font-weight: 700">只發令，不計時</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":384}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
